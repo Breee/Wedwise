@@ -134,12 +134,15 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
     ...(plain && attendees.length > 1 && !late.includes(i) ? [] : [`diet:${i}`]),
     ...(a.isChild ? [`age:${i}`, `photo:${i}`] : []),
   ]
+  // The invitation list already says what everyone eats: no need for the shortcut question.
+  const told = new Set((persons ?? []).filter((p) => p.diet).map((p) => p.name))
+  const allTold = attendees.every((a, i) => !late.includes(i) && told.has(a.name))
   const pages: string[] = (attending
     ? ['who', 'status', 'people', 'contribution', 'plan', 'music', 'song', 'message', 'check']
     : ['who', 'status', 'message']
   )
     .filter((p) => (!known || p !== 'who') && (p !== 'plan' || wantsContribution))
-    .flatMap((p) => (p === 'people' ? ['people', ...(attendees.length > 1 ? ['food'] : []), ...attendees.flatMap(asked), 'more'] : [p]))
+    .flatMap((p) => (p === 'people' ? ['people', ...(attendees.length > 1 && !allTold ? ['food'] : []), ...attendees.flatMap(asked), 'more'] : [p]))
   const [index, setIndex] = useState(draft?.index ?? 0)
   const sent = useRef(false)
   useEffect(() => {
