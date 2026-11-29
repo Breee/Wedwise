@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import Editor from 'react-simple-code-editor'
 import { copyText, reportLinkCopy } from '@/lib/clipboard'
 import { t } from '@/lib/i18n'
 import { createFileRoute } from '@tanstack/react-router'
@@ -7,7 +8,7 @@ import { ClipboardList, Copy, Eye, EyeOff, Gauge, KeyRound, MessageSquareText, P
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/lib/api'
 import { inviteLinksQuery, publicContentQuery } from '@/lib/queries'
-import { codeUrl, formatLine, inviteMessage, listed, MAX_PERSONS, parseLine, planList } from '@/lib/invitation'
+import { codeUrl, formatLine, inviteMessage, listed, MAX_PERSONS, noteKind, parseLine, planList, type NoteKind } from '@/lib/invitation'
 import { formatDateTime, greeting, guestNames } from '@/lib/format'
 import type { InviteLink, InvitePerson } from '@/lib/types'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -17,7 +18,6 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Textarea } from '@/components/ui/textarea'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
   Dialog,
@@ -352,7 +352,7 @@ function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto">
+      <DialogContent className="max-h-[94svh] overflow-y-auto sm:max-w-[min(72rem,96vw)]">
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -364,7 +364,23 @@ function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose
             <DialogTitle>{t('Liste bearbeiten')}</DialogTitle>
             <DialogDescription>{t('Eine Zeile pro Einladung, die Personen mit Komma getrennt. Angaben in Klammern direkt nach dem Namen, mit Komma getrennt: m oder w, Kind 6, Alles, vegetarisch oder vegan, dann Allergien. Beispiel: Alex (m, Alles, Laktose), Mia (w, Kind 6, vegetarisch, Nüsse)')}</DialogDescription>
           </DialogHeader>
-          <Textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} autoFocus aria-label={t('Liste')} className="font-mono text-sm" placeholder={'Anna, Ben\nJack (m)\nRon, Harry, Lily (Kind 4, vegan)'} />
+          <Legend />
+          <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+            <div className="max-h-[60svh] min-h-80 overflow-y-auto rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring">
+              <Editor
+                value={text}
+                onValueChange={setText}
+                highlight={highlight}
+                padding={12}
+                autoFocus
+                aria-label={t('Liste')}
+                placeholder={'Anna, Ben\nJack (m)\nRon, Harry, Lily (Kind 4, vegan)'}
+                className="min-h-80 font-mono text-sm leading-6"
+                textareaClassName="outline-none"
+              />
+            </div>
+            <ListPreview lines={lines} />
+          </div>
           {(changes > 0 || wrong.length > 0 || plan.kept.length > 0) && (
             <ul className="divide-y rounded-lg border text-sm">
               {wrong.map((line, i) => (
@@ -403,6 +419,89 @@ function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+const NOTE_STYLE: Record<NoteKind, string> = {
+  gender: 'text-sky-700 dark:text-sky-300',
+  child: 'text-amber-700 dark:text-amber-300',
+  diet: 'text-emerald-700 dark:text-emerald-300',
+  allergy: 'text-rose-700 dark:text-rose-300',
+}
+
+// Colours the list as it is typed; the text itself is never changed.
+function highlight(code: string): ReactNode {
+  return code.split('\n').map((line, n) => (
+    <span key={n} className={parseLine(line).error && line.trim() ? 'underline decoration-destructive decoration-wavy' : undefined}>
+      {n > 0 && '\n'}
+      {line.split(/(\([^)]*\)?)/).map((part, i) =>
+        part.startsWith('(') ? (
+          <span key={i} className="text-muted-foreground">
+            {part.split(/([(),])/).map((note, j) =>
+              note.trim() && !/^[(),]$/.test(note) ? (
+                <span key={j} className={NOTE_STYLE[noteKind(note)]}>
+                  {note}
+                </span>
+              ) : (
+                note
+              ),
+            )}
+          </span>
+        ) : (
+          <span key={i} className="font-semibold">
+            {part}
+          </span>
+        ),
+      )}
+    </span>
+  ))
+}
+
+function Legend() {
+  const items: [NoteKind, string, string][] = [
+    ['gender', t('Geschlecht'), 'm, w'],
+    ['child', t('Kind'), 'Kind, Kind 6'],
+    ['diet', t('Ernährung'), 'Alles, vegetarisch, vegan'],
+    ['allergy', t('Allergien'), t('alles andere, z. B. Nüsse')],
+  ]
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      {items.map(([kind, label, example]) => (
+        <li key={kind}>
+          <span className={`font-medium ${NOTE_STYLE[kind]}`}>{label}</span> <span className="text-muted-foreground">{example}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// Each line as the invitation it becomes.
+function ListPreview({ lines }: { lines: ReturnType<typeof parseLine>[] }) {
+  return (
+    <ul className="max-h-[60svh] space-y-2 overflow-y-auto rounded-md border bg-muted/30 p-2 text-sm" aria-label={t('Vorschau')}>
+      {lines.map((line, i) =>
+        line.error ? (
+          <li key={i} className="rounded-md border border-destructive/40 bg-background p-2 text-destructive">
+            {line.text.trim()}
+          </li>
+        ) : (
+          <li key={i} className="rounded-md border bg-background p-2">
+            <p className="mb-1 text-muted-foreground">{greeting(line.persons.map((p) => p.name), line.salutation)}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {line.persons.map((p, j) => (
+                <span key={j} className="rounded-full border px-2 py-0.5">
+                  <span className="font-medium">{p.name}</span>
+                  {p.gender && <span className={`ml-1 ${NOTE_STYLE.gender}`}>{p.gender}</span>}
+                  {p.isChild && <span className={`ml-1 ${NOTE_STYLE.child}`}>{p.age > 0 ? t('Kind, {age} Jahre', { age: p.age }) : t('Kind')}</span>}
+                  {p.diet && p.diet !== 'none' && <span className={`ml-1 ${NOTE_STYLE.diet}`}>{p.diet === 'vegan' ? t('vegan') : t('vegetarisch')}</span>}
+                  {p.allergies && <span className={`ml-1 ${NOTE_STYLE.allergy}`}>{p.allergies}</span>}
+                </span>
+              ))}
+            </div>
+          </li>
+        ),
+      )}
+    </ul>
   )
 }
 

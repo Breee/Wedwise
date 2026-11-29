@@ -31,6 +31,17 @@ export interface ParsedLine {
 
 // "ron (vegan), harry (ohne Nüsse), somekid(kid,1y)": one invitation, persons
 // split by commas, notes about a person in brackets.
+export type NoteKind = 'gender' | 'child' | 'diet' | 'allergy'
+
+// What a note in brackets means; anything unknown is an allergy.
+export function noteKind(note: string): NoteKind {
+  const n = note.trim().toLowerCase()
+  if (n === 'm' || n === 'w' || n === 'f') return 'gender'
+  if (n === 'kid' || n === 'kind' || /^(?:kind|kid)?\s*(\d{1,2})\s*(y|j|jahre?)?$/.test(n)) return 'child'
+  if (['alles', 'isst alles', 'vegetarisch', 'vegetarian', 'vegan'].includes(n)) return 'diet'
+  return 'allergy'
+}
+
 export function parseLine(text: string): ParsedLine {
   const line: ParsedLine = { text, persons: [], salutation: '', error: '' }
   for (const part of text.match(/[^,(]*(\([^)]*\))?[^,(]*/g) ?? []) {

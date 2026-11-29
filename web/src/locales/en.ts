@@ -759,4 +759,9 @@ export const en: Record<string, string> = {
   '{names} haben schon geantwortet und bleiben.': '{names} have already replied and stay.',
   'Geänderte Einladungen behalten ihren Link und Code.': 'Changed invitations keep their link and code.',
   'Noch etwas?': 'Anything else?',
+  'Geschlecht': 'Gender',
+  'alles andere, z. B. Nüsse': 'anything else, e.g. nuts',
+  'Vorschau': 'Preview',
+  'vegan': 'vegan',
+  'vegetarisch': 'vegetarian',
 }
