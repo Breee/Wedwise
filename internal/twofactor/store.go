@@ -222,18 +222,27 @@ func (s *Store) checkTOTP(ctx context.Context, userID int64, code string, confir
 	if err != nil {
 		return false, err
 	}
-	now := s.now()
-	step := now.Unix() / stepSeconds
-	if step <= lastStep || !validAt(code, secret, now) {
+	// Remember the step the code belongs to, not the current one: a code
+	// from the step before is still accepted, and must not work twice.
+	step, ok := matchedStep(code, secret, s.now())
+	if !ok || step <= lastStep {
 		return false, nil
 	}
 	_, err = s.db.ExecContext(ctx, `UPDATE user_totp SET last_step = ? WHERE user_id = ?`, step, userID)
 	return err == nil, err
 }
 
-func validAt(code, secret string, at time.Time) bool {
-	ok, _ := totp.ValidateCustom(code, secret, at, totp.ValidateOpts{Period: stepSeconds, Skew: 1, Digits: 6})
-	return ok
+// matchedStep returns the time step code is valid for, looking one step
+// either side of now.
+func matchedStep(code, secret string, now time.Time) (int64, bool) {
+	for _, offset := range []int64{0, -1, 1} {
+		at := now.Add(time.Duration(offset*stepSeconds) * time.Second)
+		ok, _ := totp.ValidateCustom(code, secret, at, totp.ValidateOpts{Period: stepSeconds, Digits: 6})
+		if ok {
+			return at.Unix() / stepSeconds, true
+		}
+	}
+	return 0, false
 }
 
 // Confirm activates the pending secret and returns fresh recovery codes,
