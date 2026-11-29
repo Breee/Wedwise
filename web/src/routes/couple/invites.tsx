@@ -462,7 +462,7 @@ function Legend() {
     ['gender', t('Geschlecht'), 'm, w'],
     ['child', t('Kind'), 'Kind, Kind 6'],
     ['diet', t('Ernährung'), 'Alles, vegetarisch, vegan'],
-    ['allergy', t('Allergien'), t('alles andere, z. B. Nüsse')],
+    ['allergy', t('Allergien & Unverträglichkeiten'), t('alles andere, z. B. Nüsse')],
   ]
   return (
     <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm">

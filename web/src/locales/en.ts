@@ -656,7 +656,7 @@ export const en: Record<string, string> = {
   'Diesen Text kopiert ihr unter „Einladungslinks“ für jede Einladung. Platzhalter: {anrede} für „Liebe Anna und Ben,“, {namen}, {link} und {code}. Leer lassen für den Text in Grau.': 'You copy this text under “Invitation links” for each invitation. Placeholders: {anrede} for “Liebe Anna und Ben,”, {namen}, {link} and {code}. Leave empty for the text in grey.',
   'Entfernt, wer nicht kommen kann.': 'Remove anyone who cannot come.',
   'Fehlt jemand?': 'Is someone missing?',
-  'Essen alle alles, ohne Allergien?': 'Does everyone eat everything, with no allergies?',
+  'Essen alle alles, ohne Allergien oder Unverträglichkeiten?': 'Does everyone eat everything, with no allergies or intolerances?',
   'Also niemand vegetarisch, vegan oder mit einer Allergie. Sonst fragen wir für jede Person einzeln.': 'So nobody is vegetarian, vegan or has an allergy. Otherwise we ask for each person.',
   'Ja, alle': 'Yes, everyone',
   'Nein, nicht alle': 'No, not everyone',

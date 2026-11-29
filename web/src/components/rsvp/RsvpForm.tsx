@@ -354,7 +354,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
           <Card>
             <CardHeader>
               {Step({})}
-              <CardTitle>{t('Essen alle alles, ohne Allergien?')}</CardTitle>
+              <CardTitle>{t('Essen alle alles, ohne Allergien oder Unverträglichkeiten?')}</CardTitle>
               <CardDescription>{t('Also niemand vegetarisch, vegan oder mit einer Allergie. Sonst fragen wir für jede Person einzeln.')}</CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
@@ -404,7 +404,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
                 )
               })}
               <div className="mt-2 space-y-2">
-                <Label htmlFor="allergies">{t('Allergien')} <span className="font-normal text-muted-foreground">{t('(optional)')}</span></Label>
+                <Label htmlFor="allergies">{t('Allergien & Unverträglichkeiten')} <span className="font-normal text-muted-foreground">{t('(optional)')}</span></Label>
                 <AllergyField key={pi} value={person.allergies} onChange={(allergies) => updateAttendee(pi, { allergies })} />
               </div>
             </CardContent>
