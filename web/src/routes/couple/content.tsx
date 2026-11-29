@@ -135,17 +135,6 @@ function ContentPage() {
                 <p className="text-sm text-muted-foreground">{t('So schreiben die Glühwürmchen eure Namen, wenn Gäste einen Link mit Code öffnen.')}</p>
               </div>
               <div className="grid gap-2">
-                <Label>{t('Personen in der Antwort')}</Label>
-                <Select value={draft.replyPeople === 'steps' ? 'steps' : 'list'} onValueChange={(v) => set('replyPeople', v as 'list' | 'steps')}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="list">{t('Alle auf einer Seite')}</SelectItem>
-                    <SelectItem value="steps">{t('Schritt für Schritt, eine Frage pro Seite')}</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-sm text-muted-foreground">{t('So tragen Gäste ein, wer kommt.')}</p>
-              </div>
-              <div className="grid gap-2">
                 <Label>{t('Schrift für Überschriften')}</Label>
                 <Select value={draft.displayFont || 'theme'} onValueChange={(v) => set('displayFont', v === 'theme' ? '' : (v as DisplayFont))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>

@@ -3,11 +3,12 @@ import { t } from '@/lib/i18n'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'motion/react'
-import { CheckCircle2, Clock, KeyRound, Minus, Plus, X } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Clock, KeyRound, Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/lib/api'
 import { meQuery, publicContentQuery, rsvpQuery } from '@/lib/queries'
 import { DIET_OPTIONS, guestNames } from '@/lib/format'
+import { allergySuggestions } from '@/lib/allergens'
 import type { Attendee, ContributionRequest, GuestView, InvitePerson, RsvpStatus, RsvpSubmit } from '@/lib/types'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -16,7 +17,6 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { GENRES, NEEDS_OPTIONS, genreIcon, SongSearch, type Track, formatNeeds, joinList, parseNeeds, splitList } from '@/components/rsvp/music'
 import { MESSENGERS, MessengerIcon } from '@/lib/contact'
 import { rememberToken } from '@/lib/remember'
@@ -50,12 +50,15 @@ export type FormProps = {
 
 const req = <span aria-hidden className="text-destructive">*</span>
 
+// Picking a suggestion leaves a comma for the next entry.
+const tidy = (text: string) => text.replace(/[\s,]+$/, '').trim()
+
 const newAttendee = (name = ''): Attendee => ({ name, isChild: false, age: 0, photoOk: true, diet: 'none', allergies: '' })
 const emptyContribution: ContributionRequest = { title: '', description: '', needs: '', phone: '', messengers: [] }
 
 // A half-filled form survives a reload: the draft stays in this tab until the
 // reply is sent or the tab is closed.
-const DRAFT_VERSION = 3
+const DRAFT_VERSION = 4
 
 type Draft = {
   version: number
@@ -114,28 +117,29 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
   const attending = status === 'yes'
   // A link made for named guests already says who answers and how many they are.
   const known = Boolean(guests?.length && contactName.trim())
-  // Step mode asks one thing per page, person by person.
-  const steps = site?.content.replyPeople === 'steps'
+  // A link for one person speaks to that person alone.
+  const solo = persons?.length === 1
+  // Set while a page was opened from the summary; "Weiter" then leads back there.
+  const [review, setReview] = useState(false)
   // Whether everyone eats everything, which skips the question per person.
   const [plain, setPlain] = useState<boolean | null>(draft?.plain ?? null)
   // Persons added at "Fehlt noch jemand?"; they are asked for their name first.
   const [late, setLate] = useState<number[]>(draft?.late ?? [])
-  const [allergic, setAllergic] = useState<number | null>(null)
   const removeAttendee = (i: number) => {
     setAttendees((l) => l.filter((_, k) => k !== i))
     setLate((l) => l.filter((k) => k !== i).map((k) => (k > i ? k - 1 : k)))
   }
   const asked = (a: Attendee, i: number) => [
     ...(late.includes(i) ? [`name:${i}`] : []),
-    ...(plain && attendees.length > 1 && !late.includes(i) ? [] : [`diet:${i}`, `allergy:${i}`]),
+    ...(plain && attendees.length > 1 && !late.includes(i) ? [] : [`diet:${i}`]),
     ...(a.isChild ? [`age:${i}`, `photo:${i}`] : []),
   ]
   const pages: string[] = (attending
-    ? ['who', 'status', 'count', 'people', 'contribution', 'plan', 'music', 'song', 'message']
+    ? ['who', 'status', 'people', 'contribution', 'plan', 'music', 'song', 'message', 'check']
     : ['who', 'status', 'message']
   )
-    .filter((p) => (!known || (p !== 'who' && p !== 'count')) && (p !== 'plan' || wantsContribution))
-    .flatMap((p) => (p === 'people' && steps ? ['people', ...(attendees.length > 1 ? ['food'] : []), ...attendees.flatMap(asked), 'more'] : [p]))
+    .filter((p) => (!known || p !== 'who') && (p !== 'plan' || wantsContribution))
+    .flatMap((p) => (p === 'people' ? ['people', ...(attendees.length > 1 ? ['food'] : []), ...attendees.flatMap(asked), 'more'] : [p]))
   const [index, setIndex] = useState(draft?.index ?? 0)
   const sent = useRef(false)
   useEffect(() => {
@@ -175,7 +179,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
   const Step = (_: { n?: number }) => (
     <div className="space-y-2">
       <p className="text-xs font-medium tracking-[0.25em] text-primary uppercase">
-        {person ? `${who} · ${t('{n} von {count}', { n: pi + 1, count: attendees.length })}` : steps ? '\u00a0' : t('Schritt {n} von {count}', { n: at + 1, count: pages.length })}
+        {person ? `${who} · ${t('{n} von {count}', { n: pi + 1, count: attendees.length })}` : '\u00a0'}
       </p>
       <progress className="wed-progress" value={at + 1} max={pages.length} aria-hidden />
     </div>
@@ -199,7 +203,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
                 age: a.age,
                 photoOk: a.photoOk,
                 diet: a.diet,
-                allergies: a.allergies,
+                allergies: tidy(a.allergies),
               }))
           : [],
         contribution: attending && wantsContribution ? { ...contribution, needs: formatNeeds(needs.selected, needs.other) } : null,
@@ -252,7 +256,10 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
             return
           }
           if (last) submit.mutate()
-          else go(at + 1)
+          else if (review) {
+            setReview(false)
+            go(pages.length - 1)
+          } else go(at + 1)
         }}
       >
         {page === 'who' && <Card>
@@ -272,13 +279,13 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
         {page === 'status' && <Card>
           <CardHeader>
             {Step({ n: 2 })}
-            <CardTitle>{t('Kommt ihr?')}</CardTitle>
+            <CardTitle>{solo ? t('Kommst du?') : t('Kommt ihr?')}</CardTitle>
           </CardHeader>
           <CardContent>
             <RadioGroup value={status} onValueChange={(v) => setStatus(v as RsvpStatus)} className="grid gap-3 sm:grid-cols-2">
               {(
                 [
-                  ['yes', t('Ja, wir kommen!')],
+                  ['yes', solo ? t('Ja, ich komme!') : t('Ja, wir kommen!')],
                   ['no', t('Leider nicht')],
                 ] as const
               ).map(([v, label]) => (
@@ -295,55 +302,33 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
           </CardContent>
         </Card>}
 
-        {page === 'count' && (
-          <Card>
-            <CardHeader>
-              {Step({})}
-              <CardTitle>{t('Wie viele seid ihr?')}</CardTitle>
-              <CardDescription>{t('Bitte alle mitzählen, auch Kinder.')}</CardDescription>
-            </CardHeader>
-            <CardContent className="flex items-center justify-center gap-6">
-              <Button type="button" variant="outline" size="icon" className="size-12 rounded-full" aria-label={t('Eine Person weniger')} disabled={attendees.length <= 1} onClick={() => setAttendees((l) => l.slice(0, -1))}>
-                <Minus className="size-5" />
-              </Button>
-              <output className="w-16 text-center font-display text-5xl tabular-nums" aria-live="polite">{attendees.length}</output>
-              <Button type="button" variant="outline" size="icon" className="size-12 rounded-full" aria-label={t('Eine Person mehr')} disabled={attendees.length >= MAX_ATTENDEES} onClick={() => setAttendees((l) => [...l, newAttendee()])}>
-                <Plus className="size-5" />
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
         {page === 'people' && (
           <Card>
             <CardHeader>
               {Step({ n: 3 })}
               <CardTitle>{t('Wer kommt?')}</CardTitle>
-              <CardDescription>{steps ? t('Entfernt, wer nicht kommen kann.') : t('Bitte alle Personen eintragen, auch Kinder.')}</CardDescription>
+              <CardDescription>{t('Entfernt, wer nicht kommen kann.')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {attendees.map((a, i) => (
                 <div key={i} className="space-y-2 rounded-lg border bg-background/60 p-3">
                   <div className="flex items-center gap-1">
                     <Input id={`name-${i}`} aria-label={t('{n}. Person', { n: i + 1 })} placeholder={`${t('{n}. Person', { n: i + 1 })} *`} value={a.name} onChange={(e) => updateAttendee(i, { name: e.target.value })} required autoCapitalize="words" enterKeyHint="done" />
-                    {steps && (
-                      <Label className="ml-2 flex min-h-11 shrink-0 items-center gap-2 font-normal">
-                        <Checkbox checked={a.isChild} onCheckedChange={(v) => updateAttendee(i, { isChild: v === true, photoOk: v !== true })} />
-                        {t('Kind')}
-                      </Label>
-                    )}
+                    <Label className="ml-2 flex min-h-11 shrink-0 items-center gap-2 font-normal">
+                      <Checkbox checked={a.isChild} onCheckedChange={(v) => updateAttendee(i, { isChild: v === true, photoOk: v !== true })} />
+                      {t('Kind')}
+                    </Label>
                     {attendees.length > 1 && (
                       <Button type="button" variant="ghost" size="icon" className="-mr-2 size-11 shrink-0 text-muted-foreground sm:size-9" title={t('Entfernen')} aria-label={t('Entfernen')} onClick={() => removeAttendee(i)}>
                         <X className="size-4" />
                       </Button>
                     )}
                   </div>
-                  {!steps && <PersonDetails attendee={a} index={i} update={(patch) => updateAttendee(i, patch)} />}
                 </div>
               ))}
               {attendees.length < MAX_ATTENDEES && (
                 <div className="space-y-2">
-                  {steps && <p className="font-medium">{t('Fehlt jemand?')}</p>}
+                  <p className="font-medium">{t('Fehlt jemand?')}</p>
                   <Button
                     type="button"
                     variant="outline"
@@ -415,26 +400,10 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
                   </Button>
                 )
               })}
-            </CardContent>
-          </Card>
-        )}
-
-        {kind === 'allergy' && person && (
-          <Card>
-            <CardHeader>
-              {Step({})}
-              <CardTitle>{t('Hat {name} Allergien?', { name: who })}</CardTitle>
-            </CardHeader>
-            <CardContent className="grid gap-3">
-              <Button type="button" variant={allergic === pi || person.allergies ? 'outline' : 'default'} className={choice} aria-pressed={!(allergic === pi || person.allergies)} onClick={() => { updateAttendee(pi, { allergies: '' }); setAllergic(null) }}>
-                {t('Nein')}
-              </Button>
-              <Button type="button" variant={allergic === pi || person.allergies ? 'default' : 'outline'} className={choice} aria-pressed={Boolean(allergic === pi || person.allergies)} onClick={() => setAllergic(pi)}>
-                {t('Ja')}
-              </Button>
-              {(allergic === pi || person.allergies) && (
-                <Input id="allergies" autoFocus aria-label={t('Allergien')} placeholder={t('Welche? Zum Beispiel Nüsse')} value={person.allergies} onChange={(e) => updateAttendee(pi, { allergies: e.target.value })} enterKeyHint="next" />
-              )}
+              <div className="mt-2 space-y-2">
+                <Label htmlFor="allergies">{t('Allergien')} <span className="font-normal text-muted-foreground">{t('(optional)')}</span></Label>
+                <AllergyField value={person.allergies} onChange={(allergies) => updateAttendee(pi, { allergies })} />
+              </div>
             </CardContent>
           </Card>
         )}
@@ -501,8 +470,8 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
           <Card>
             <CardHeader>
               {Step({ n: 4 })}
-              <CardTitle>{t('Möchtet ihr einen Beitrag zum Programm leisten?')}</CardTitle>
-              <CardDescription>{t('Rede, Spiel, Musik, Überraschung – unsere Trauzeugen koordinieren alles und melden sich bei euch.')}</CardDescription>
+              <CardTitle>{solo ? t('Möchtest du einen Beitrag zum Programm leisten?') : t('Möchtet ihr einen Beitrag zum Programm leisten?')}</CardTitle>
+              <CardDescription>{solo ? t('Rede, Spiel, Musik, Überraschung – unsere Trauzeugen koordinieren alles und melden sich bei dir.') : t('Rede, Spiel, Musik, Überraschung – unsere Trauzeugen koordinieren alles und melden sich bei euch.')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -521,7 +490,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
           <Card>
             <CardHeader>
               {Step({ n: 5 })}
-              <CardTitle>{t('Euer Beitrag')}</CardTitle>
+              <CardTitle>{solo ? t('Dein Beitrag') : t('Euer Beitrag')}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="flex items-start gap-2 rounded-md bg-accent/50 px-3 py-2 text-sm">
@@ -529,7 +498,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
                 {t('Bitte plant maximal ca. {minutes} Minuten ein, damit alle Beiträge Platz finden.', { minutes })}
               </p>
               <div className="space-y-2">
-                <Label htmlFor="c-title">{t('Was habt ihr vor?')} {req}</Label>
+                <Label htmlFor="c-title">{solo ? t('Was hast du vor?') : t('Was habt ihr vor?')} {req}</Label>
                 <Input id="c-title" value={contribution.title} onChange={(e) => setContribution({ ...contribution, title: e.target.value })} placeholder={t('z. B. Rede, Spiel, Lied')} required />
               </div>
               <div className="space-y-2">
@@ -537,7 +506,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
                 <Textarea id="c-desc" rows={3} value={contribution.description} onChange={(e) => setContribution({ ...contribution, description: e.target.value })} />
               </div>
               <div className="space-y-3">
-                <Label>{t('Was braucht ihr dafür?')}</Label>
+                <Label>{solo ? t('Was brauchst du dafür?') : t('Was braucht ihr dafür?')}</Label>
                 <div className="flex flex-wrap gap-2">
                   {NEEDS_OPTIONS.map((o) => {
                     const on = needs.selected.includes(o)
@@ -559,7 +528,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
                 <Input placeholder={t('Sonstiges …')} value={needs.other} onChange={(e) => setNeeds((n) => ({ ...n, other: e.target.value }))} />
               </div>
               <div className="space-y-3">
-                <Label>{t('Wie erreichen euch die Trauzeugen?')} {req}</Label>
+                <Label>{solo ? t('Wie erreichen dich die Trauzeugen?') : t('Wie erreichen euch die Trauzeugen?')} {req}</Label>
                 <div className="flex flex-wrap gap-2">
                   {MESSENGERS.map((m) => {
                     const on = contribution.messengers.some((x) => x.kind === m.id)
@@ -619,7 +588,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
             <CardHeader>
               {Step({ n: 5 })}
               <CardTitle>{t('Musikwünsche')}</CardTitle>
-              <CardDescription>{t('Was bringt euch auf die Tanzfläche?')}</CardDescription>
+              <CardDescription>{solo ? t('Was bringt dich auf die Tanzfläche?') : t('Was bringt euch auf die Tanzfläche?')}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="flex flex-wrap gap-1.5">
@@ -649,9 +618,9 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
             <CardHeader>
               {Step({ n: 6 })}
               <CardTitle className="flex items-center gap-2">
-                {t('Euer Must-play-Song')} <span className="text-sm font-normal text-muted-foreground">{t('(optional)')}</span>
+                {solo ? t('Dein Must-play-Song') : t('Euer Must-play-Song')} <span className="text-sm font-normal text-muted-foreground">{t('(optional)')}</span>
               </CardTitle>
-              <CardDescription>{t('Bei welchem Lied müsst ihr einfach tanzen?')}</CardDescription>
+              <CardDescription>{solo ? t('Bei welchem Lied musst du einfach tanzen?') : t('Bei welchem Lied müsst ihr einfach tanzen?')}</CardDescription>
             </CardHeader>
             <CardContent>
               <SongSearch value={song} onChange={setSong} chosen={track} onChosen={setTrack} />
@@ -670,6 +639,53 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
             <Textarea rows={4} value={message} onChange={(e) => setMessage(e.target.value)} />
           </CardContent>
         </Card>}
+
+        {page === 'check' && (
+          <Card>
+            <CardHeader>
+              {Step({})}
+              <CardTitle>{t('Stimmt alles?')}</CardTitle>
+              <CardDescription>{t('Tippt auf eine Zeile, um sie zu ändern.')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="divide-y rounded-lg border">
+                {[
+                  ...attendees.map((a, i) => ({
+                    to: pages.includes(`diet:${i}`) ? `diet:${i}` : a.isChild ? `age:${i}` : 'people',
+                    label: a.name,
+                    value: [
+                      a.isChild && (a.age === 1 ? t('Kind, 1 Jahr') : t('Kind, {age} Jahre', { age: a.age })),
+                      DIET_OPTIONS.find((o) => o.value === (a.diet || 'none'))?.label,
+                      tidy(a.allergies),
+                      a.isChild && (a.photoOk ? t('Fotos erlaubt') : t('Keine Fotos')),
+                    ].filter(Boolean).join(' · '),
+                  })),
+                  { to: 'contribution', label: t('Beitrag'), value: wantsContribution ? contribution.title : t('Nein') },
+                  { to: 'music', label: t('Musikwünsche'), value: genres.join(', ') || '–' },
+                  { to: 'song', label: t('Must-play-Song'), value: song || '–' },
+                  { to: 'message', label: t('Nachricht an uns'), value: message.trim() || '–' },
+                ].map((row, i) => (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left"
+                      onClick={() => {
+                        setReview(true)
+                        go(pages.indexOf(row.to))
+                      }}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{row.label}</span>
+                        <span className="block truncate text-sm text-muted-foreground">{row.value}</span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        )}
 
         <div className="sticky bottom-0 z-10 -mx-4 mt-auto bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:pt-2 sm:backdrop-blur-none">
           <div className="flex gap-3">
@@ -691,7 +707,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
               {!last ? t('Weiter') : submit.isPending ? t('Wird gesendet…') : initial ? t('Antwort aktualisieren') : t('Antwort absenden')}
             </Button>
           </div>
-          {last && <p className="mt-2 text-center text-xs text-muted-foreground">{t('Eure Angaben sehen nur wir und unsere Trauzeugen.')}</p>}
+          {last && <p className="mt-2 text-center text-xs text-muted-foreground">{solo ? t('Deine Angaben sehen nur wir und unsere Trauzeugen.') : t('Eure Angaben sehen nur wir und unsere Trauzeugen.')}</p>}
         </div>
       </motion.form>
     </>
@@ -700,74 +716,22 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
 
 const choice = 'h-14 w-full justify-start px-4 text-base'
 
-const check = 'flex min-h-10 items-center gap-2 font-normal sm:min-h-8'
-
-function PersonDetails({ attendee: a, index: i, update }: { attendee: Attendee; index: number; update: (patch: Partial<Attendee>) => void }) {
-  const hasFood = (a.diet || 'none') !== 'none' || a.allergies.trim() !== ''
-  const [open, setOpen] = useState(hasFood)
-  const food = open || hasFood
+// Allergies as free text; the word being typed gets matching suggestions.
+function AllergyField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const parts = value.split(',')
+  const typed = parts[parts.length - 1].trim()
+  const before = parts.slice(0, -1).map((x) => x.trim()).filter(Boolean)
+  const suggestions = allergySuggestions(typed, [...before, typed])
   return (
     <>
-      <div className="flex flex-wrap gap-x-6">
-        <Label className={check}>
-          <Checkbox checked={a.isChild} onCheckedChange={(c) => update({ isChild: c === true, photoOk: c !== true })} />
-          {t('Kind')}
-        </Label>
-        <Label className={check}>
-          <Checkbox
-            checked={food}
-            onCheckedChange={(c) => {
-              if (c !== true) update({ diet: 'none', allergies: '' })
-              setOpen(c === true)
-            }}
-          />
-          {t('Ernährung / Allergien')}
-        </Label>
+      <Input id="allergies" placeholder={t('Zum Beispiel Nüsse')} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" enterKeyHint="next" />
+      <div className="flex min-h-10 flex-wrap gap-2">
+        {suggestions.map((s) => (
+          <Button key={s} type="button" size="sm" variant="outline" className="min-h-10 rounded-full sm:min-h-0" onClick={() => onChange([...before, s].join(', ') + ', ')}>
+            {s}
+          </Button>
+        ))}
       </div>
-      {a.isChild && (
-        <div className="space-y-3 rounded-lg bg-secondary/40 p-3">
-          <div className="flex items-center gap-3">
-            <Label htmlFor={`age-${i}`}>{t('Alter')}</Label>
-            <Input
-              id={`age-${i}`}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={17}
-              className="w-20"
-              value={a.age || ''}
-              onChange={(e) => update({ age: Math.min(17, Math.max(0, Number(e.target.value) || 0)) })}
-            />
-            <span className="text-sm text-muted-foreground">{t('Jahre')}</span>
-          </div>
-          <Label className="flex items-start gap-2 text-sm leading-snug font-normal">
-            <Checkbox className="mt-0.5" checked={a.photoOk} onCheckedChange={(c) => update({ photoOk: c === true })} />
-            <span>
-              {t('Unsere Fotografin oder unser Fotograf darf {name} mit aufs Bild nehmen.', { name: a.name || t('euer Kind') })}
-              <span className="mt-1 block text-muted-foreground">
-                {t('Die Fotos bleiben eine private Erinnerung für uns und werden nicht veröffentlicht. Wenn ihr das lieber nicht möchtet, ist das völlig in Ordnung – lasst das Häkchen einfach weg.')}
-              </span>
-            </span>
-          </Label>
-        </div>
-      )}
-      {food && (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Select value={a.diet || 'none'} onValueChange={(v) => update({ diet: v as Attendee['diet'] })}>
-            <SelectTrigger className="w-full" aria-label={t('Ernährung')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DIET_OPTIONS.filter((o) => o.value !== 'other' || a.diet === 'other').map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Input id={`allergies-${i}`} aria-label={t('Allergien')} placeholder={t('Allergien')} value={a.allergies} onChange={(e) => update({ allergies: e.target.value })} />
-        </div>
-      )}
     </>
   )
 }

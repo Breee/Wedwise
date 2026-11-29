@@ -43,7 +43,6 @@ const (
 	keyPrivacy              = "privacy"
 	keyDisplayFont          = "theme.displayFont"
 	keyInviteWriting        = "invite.writing"
-	keyReplyPeople          = "reply.people"
 	keyInviteMessage        = "invite.message"
 	maxInviteMessage        = 2000
 	keyNames                = "names"
@@ -84,7 +83,6 @@ func (s *Store) Get(ctx context.Context) (Content, error) {
 		Privacy:       blocks[keyPrivacy],
 		DisplayFont:   blocks[keyDisplayFont],
 		InviteWriting: blocks[keyInviteWriting],
-		ReplyPeople:   blocks[keyReplyPeople],
 		InviteMessage: blocks[keyInviteMessage],
 		Date:          blocks[keyDate],
 		UpdatedAt:     updatedAt,
@@ -149,7 +147,6 @@ func (s *Store) Replace(ctx context.Context, updated Content) (Content, error) {
 		keyPrivacy:             normalized.Privacy,
 		keyDisplayFont:         normalized.DisplayFont,
 		keyInviteWriting:       normalized.InviteWriting,
-		keyReplyPeople:         normalized.ReplyPeople,
 		keyInviteMessage:       normalized.InviteMessage,
 		keyNames:               encodeBlock(normalized.Names),
 		keyDate:                normalized.Date,
@@ -292,15 +289,6 @@ func normalize(input Content) (Content, error) {
 	case "", "letters", "sweep":
 	default:
 		return Content{}, fmt.Errorf("%w: inviteWriting must be letters or sweep", ErrValidation)
-	}
-	// The window mode was replaced by the step mode.
-	if input.ReplyPeople == "dialog" {
-		input.ReplyPeople = ""
-	}
-	switch input.ReplyPeople {
-	case "", "list", "steps":
-	default:
-		return Content{}, fmt.Errorf("%w: replyPeople must be list or steps", ErrValidation)
 	}
 	input.InviteMessage = strings.TrimSpace(input.InviteMessage)
 	if utf8.RuneCountInString(input.InviteMessage) > maxInviteMessage {

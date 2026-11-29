@@ -50,8 +50,8 @@ third-party SaaS required.
   copy, built from a template under "Inhalte" → "Begrüßung". Opening the invitation is a night scene where
   fireflies write the couple's names. Under "Inhalte" → "Design" the heading
   font and the way the names are written can be picked, with a live preview.
-  The reply form can list all persons on one page or open
-  one question per page. Guests answer per household and get a private link to
+  The reply form asks one question per page, suggests common allergies while
+  typing and ends with a summary to check. Guests answer per household and get a private link to
   edit their answer later.
 - 🎁 **Contributions** — guests can offer a programme item. Only witnesses and
   admins see these (Kanban board, schedule planning); the couple only sees
