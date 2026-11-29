@@ -19,6 +19,9 @@ export function inviteMessage(template: string | undefined, link: InviteLink) {
   return (template?.trim() || DEFAULT_MESSAGE).replace(/\{(anrede|namen|link|code)\}/g, (_, key: string) => values[key]).trim()
 }
 
+// The note as typed, so allergies keep their capital letters.
+const notesOf = (notes: string, lower: string) => notes.split(',').map((n) => n.trim()).find((n) => n.toLowerCase() === lower) ?? lower
+
 export interface ParsedLine {
   text: string
   persons: InvitePerson[]
@@ -26,8 +29,8 @@ export interface ParsedLine {
   error: '' | 'name' | 'many' | 'note'
 }
 
-// "ron, harry, somekid(kid,1y)": one invitation, persons split by commas,
-// notes about a person in brackets.
+// "ron (vegan), harry (ohne Nüsse), somekid(kid,1y)": one invitation, persons
+// split by commas, notes about a person in brackets.
 export function parseLine(text: string): ParsedLine {
   const line: ParsedLine = { text, persons: [], salutation: '', error: '' }
   let man = false
@@ -40,7 +43,13 @@ export function parseLine(text: string): ParsedLine {
       const age = /^(\d{1,2})\s*(y|j|jahre?)?$/.exec(note)
       if (note === 'kid' || note === 'kind') person.isChild = true
       else if (age && Number(age[1]) <= 17) Object.assign(person, { isChild: true, age: Number(age[1]) })
-      else if (note === 'm') man = true
+      else if (note === 'vegetarisch' || note === 'vegetarian') person.diet = 'vegetarian'
+      else if (note === 'vegan') person.diet = 'vegan'
+      else if (/^(ohne|allergie:?)\s+\S/.test(note)) {
+        const allergy = note.replace(/^(ohne|allergie:?)\s+/, '')
+        const original = /^(?:ohne|allergie:?)\s+(.*)$/i.exec(notesOf(notes ?? '', note))?.[1] ?? allergy
+        person.allergies = person.allergies ? `${person.allergies}, ${original}` : original
+      } else if (note === 'm') man = true
       else if (note !== 'w' && note !== 'f') return { ...line, error: 'note' }
     }
     line.persons.push(person)
@@ -55,7 +64,14 @@ export function parseLine(text: string): ParsedLine {
 export function formatLine(link: InviteLink) {
   return link.persons
     .map((p, i) => {
-      const notes = [p.isChild && 'kind', p.isChild && p.age > 0 && String(p.age), i === 0 && link.salutation === 'lieber' && 'm'].filter(Boolean)
+      const notes = [
+        p.isChild && 'kind',
+        p.isChild && p.age > 0 && String(p.age),
+        p.diet === 'vegetarian' && 'vegetarisch',
+        p.diet === 'vegan' && 'vegan',
+        ...(p.allergies ?? '').split(',').map((a) => a.trim()).filter(Boolean).map((a) => `ohne ${a}`),
+        i === 0 && link.salutation === 'lieber' && 'm',
+      ].filter(Boolean)
       return notes.length ? `${p.name} (${notes.join(', ')})` : p.name
     })
     .join(', ')
@@ -64,7 +80,8 @@ export function formatLine(link: InviteLink) {
 const same = (line: ParsedLine, link: InviteLink) =>
   line.salutation === (link.persons.length === 1 ? link.salutation || 'liebe' : '') &&
   line.persons.length === link.persons.length &&
-  line.persons.every((p, i) => p.name === link.persons[i].name && p.isChild === link.persons[i].isChild && p.age === link.persons[i].age)
+  line.persons.every((p, i) => p.name === link.persons[i].name && p.isChild === link.persons[i].isChild && p.age === link.persons[i].age &&
+      (p.diet || 'none') === (link.persons[i].diet || 'none') && (p.allergies ?? '') === (link.persons[i].allergies ?? ''))
 
 export interface ListPlan {
   added: ParsedLine[]

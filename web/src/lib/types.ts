@@ -224,6 +224,8 @@ export interface InvitePerson {
   name: string
   isChild: boolean
   age: number
+  diet?: '' | 'none' | 'vegetarian' | 'vegan'
+  allergies?: string
 }
 
 export interface InviteLinkStatus {

@@ -90,7 +90,7 @@ function readDraft(key: string, base: string): Draft | null {
   return null
 }
 
-const invited = (p: InvitePerson): Attendee => ({ ...newAttendee(p.name), isChild: p.isChild, age: p.age, photoOk: !p.isChild })
+const invited = (p: InvitePerson): Attendee => ({ ...newAttendee(p.name), isChild: p.isChild, age: p.age, photoOk: !p.isChild, diet: p.diet || 'none', allergies: p.allergies ?? '' })
 
 export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) {
   const navigate = useNavigate()

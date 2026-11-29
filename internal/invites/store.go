@@ -40,6 +40,7 @@ const (
 	// MaxResponseLimit is the highest cap that can be set on a link.
 	MaxResponseLimit = 10000
 	maxChildAge      = 17
+	maxAllergiesLen  = 200
 )
 
 // Person is someone a link invites.
@@ -48,6 +49,9 @@ type Person struct {
 	IsChild bool   `json:"isChild"`
 	// Age is only kept for children; 0 means not given.
 	Age int `json:"age"`
+	// Diet and Allergies prefill the reply form; empty means not known.
+	Diet      string `json:"diet"`
+	Allergies string `json:"allergies"`
 }
 
 // Link is a shareable invite link.
@@ -256,6 +260,13 @@ func (s *Store) sealPersons(persons []Person, salutation string) (string, error)
 		}
 		if !p.IsChild {
 			p.Age = 0
+		}
+		if p.Diet != "" && p.Diet != "none" && p.Diet != "vegetarian" && p.Diet != "vegan" {
+			return "", fmt.Errorf("%w: unknown diet", ErrValidation)
+		}
+		p.Allergies = strings.Join(strings.Fields(p.Allergies), " ")
+		if len([]rune(p.Allergies)) > maxAllergiesLen {
+			return "", fmt.Errorf("%w: allergies must be at most %d characters", ErrValidation, maxAllergiesLen)
 		}
 		named = append(named, p)
 	}
