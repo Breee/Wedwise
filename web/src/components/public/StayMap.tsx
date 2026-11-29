@@ -259,6 +259,11 @@ export function StayMap({ accommodation, travel, city, venueName = '' }: { accom
             ))}
           </div>
         )}
+        {stay && (
+          <p>
+            {t('Alle Links sind für')} <strong className="whitespace-nowrap text-foreground">{stay}</strong> {t('vorausgefüllt.')}
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Filter">
           {([1, 2, 3] as const).map((n) => (
             <FilterChip key={n} pressed={tiers.includes(n)} onClick={() => toggleTier(n)}>
@@ -274,11 +279,6 @@ export function StayMap({ accommodation, travel, city, venueName = '' }: { accom
             </>
           )}
         </div>
-        {stay && (
-          <p>
-            {t('Alle Links sind für')} <strong className="whitespace-nowrap text-foreground">{stay}</strong> {t('vorausgefüllt.')}
-          </p>
-        )}
       </div>
       <div className="grid gap-6 lg:grid-cols-5">
         {showMap && (
@@ -550,7 +550,7 @@ function HotelCard({
               <div className="mt-3 flex flex-wrap gap-2" onClick={(e) => e.stopPropagation()}>
                 <Button asChild size="sm">
                   <a href={hotelBookingUrl(hotel, city, checkIn, checkOut)} target="_blank" rel="noreferrer">
-                    {t('Verfügbarkeit prüfen')}
+                    Booking.com <ExternalLink className="size-3.5" />
                   </a>
                 </Button>
                 {hotel.url && (

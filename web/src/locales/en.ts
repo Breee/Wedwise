@@ -122,7 +122,6 @@ export const en: Record<string, string> = {
   'Alle {count} anzeigen': 'Show all {count}',
   'Lieber eine Ferienwohnung oder ein anderes Hotel?': 'Prefer a holiday flat or another hotel?',
   'Rund um die Location und in der Wiehre gibt es viele Wohnungen und weitere Hotels. Die Suchen sind mit den Daten vorausgefüllt.': 'There are many flats and more hotels near the venue. The searches are pre-filled with the dates.',
-  'Verfügbarkeit prüfen': 'Check availability',
   '{n} Min zu Fuß zur Location': '{n} min walk to the venue',
   'ca. {n} Min mit der Tram': 'approx. {n} min by tram',
   'Min': 'min',
