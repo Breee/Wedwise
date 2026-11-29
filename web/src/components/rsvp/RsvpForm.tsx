@@ -723,16 +723,20 @@ function AllergyField({ value, onChange }: { value: string; onChange: (value: st
   const before = parts.slice(0, -1).map((x) => x.trim()).filter(Boolean)
   const suggestions = allergySuggestions(typed, [...before, typed])
   return (
-    <>
+    <div className="relative">
       <Input id="allergies" placeholder={t('Zum Beispiel Nüsse')} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" enterKeyHint="next" />
-      <div className="flex min-h-10 flex-wrap gap-2">
-        {suggestions.map((s) => (
-          <Button key={s} type="button" size="sm" variant="outline" className="min-h-10 rounded-full sm:min-h-0" onClick={() => onChange([...before, s].join(', ') + ', ')}>
-            {s}
-          </Button>
-        ))}
-      </div>
-    </>
+      {suggestions.length > 0 && (
+        <ul className="absolute inset-x-0 top-full z-20 mt-1 divide-y rounded-md border bg-popover shadow-md">
+          {suggestions.map((s) => (
+            <li key={s}>
+              <button type="button" className="flex min-h-11 w-full items-center px-3 text-left text-sm hover:bg-accent" onClick={() => onChange([...before, s].join(', ') + ', ')}>
+                {s}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
