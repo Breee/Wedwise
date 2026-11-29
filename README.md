@@ -45,8 +45,10 @@ third-party SaaS required.
   type in at `/join-us`, and can carry the names of the people it is for:
   the invitation greets them ("Liebe Anna und Ben,") and the reply form starts
   with their names filled in, children with their age. Such invitations can
-  be added one by one or pasted as a list (one line per invitation, e.g.
-  `ron,harry,somekid(kid,1y)`); each accepts one reply and has a message to
+  be added one by one or edited as one plain list (one line per invitation,
+  e.g. `ron, harry, somekid (kind, 1)`): a changed line keeps its link and
+  code, a removed line deletes the invitation unless it was answered. Each
+  accepts one reply and has a message to
   copy, built from a template under "Inhalte" → "Begrüßung". Opening the invitation is a night scene where
   fireflies write the couple's names. Under "Inhalte" → "Design" the heading
   font and the way the names are written can be picked, with a live preview.

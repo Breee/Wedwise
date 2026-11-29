@@ -7,7 +7,7 @@ import { ClipboardList, Copy, Eye, EyeOff, Gauge, KeyRound, MessageSquareText, P
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/lib/api'
 import { inviteLinksQuery, publicContentQuery } from '@/lib/queries'
-import { codeUrl, inviteMessage, MAX_PERSONS, parseLine, sameGuests } from '@/lib/invitation'
+import { codeUrl, formatLine, inviteMessage, listed, MAX_PERSONS, parseLine, planList } from '@/lib/invitation'
 import { formatDateTime, greeting, guestNames } from '@/lib/format'
 import type { InviteLink, InvitePerson } from '@/lib/types'
 import { PageHeader } from '@/components/admin/PageHeader'
@@ -97,7 +97,7 @@ function InvitesPage() {
               <UserPlus className="size-4" /> {t('Einladung hinzufügen')}
             </Button>
             <Button variant="outline" onClick={() => setPasting(true)}>
-              <ClipboardList className="size-4" /> {t('Liste einfügen')}
+              <ClipboardList className="size-4" /> {t('Liste bearbeiten')}
             </Button>
             <Button variant="outline" onClick={() => create.mutate()} disabled={create.isPending}>
               <Plus className="size-4" /> {t('Offener Link')}
@@ -325,22 +325,25 @@ function NameDialog({ link, onClose, onSaved }: { link: InviteLink | null; onClo
 }
 
 function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose: () => void; onSaved: () => void }) {
-  const [text, setText] = useState('')
-  const [again, setAgain] = useState<Record<number, boolean>>({})
-  const known = new Set(links.filter((l) => l.guests.length).map((l) => sameGuests(l.guests)))
+  const [text, setText] = useState(() => listed(links).map(formatLine).join('\n'))
   const lines = text.split('\n').filter((l) => l.trim()).map(parseLine)
   const errors: Record<string, string> = {
     name: t('Hier fehlt ein Name.'),
     many: t('Höchstens zehn Personen pro Einladung.'),
     note: t('Die Angabe in Klammern ist nicht lesbar.'),
   }
-  const wanted = lines.filter((l, i) => !l.error && (again[i] || !known.has(sameGuests(l.persons.map((p) => p.name)))))
+  const wrong = lines.filter((l) => l.error)
+  const plan = planList(lines, links)
+  const changes = plan.added.length + plan.changed.length + plan.removed.length
+  const names = (line: { persons: { name: string }[] }) => guestNames(line.persons.map((p) => p.name))
   const save = useMutation({
     mutationFn: async () => {
-      for (const line of wanted) await api.post('/invite-links', { persons: line.persons, salutation: line.salutation })
+      for (const { link, line } of plan.changed) await api.put(`/invite-links/${link.id}/name`, { persons: line.persons, salutation: line.salutation })
+      for (const line of plan.added) await api.post('/invite-links', { persons: line.persons, salutation: line.salutation })
+      for (const link of plan.removed) await api.delete(`/invite-links/${link.id}`)
     },
     onSuccess: () => {
-      toast.success(t('{n} Einladungen angelegt.', { n: wanted.length }))
+      toast.success(t('Liste gespeichert.'))
       onClose()
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -358,46 +361,43 @@ function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose
           className="space-y-4"
         >
           <DialogHeader>
-            <DialogTitle>{t('Liste einfügen')}</DialogTitle>
+            <DialogTitle>{t('Liste bearbeiten')}</DialogTitle>
             <DialogDescription>{t('Eine Zeile pro Einladung, die Personen mit Komma getrennt. In Klammern: (kind), (kind, 4) für das Alter, (m) für „Lieber“.')}</DialogDescription>
           </DialogHeader>
-          <Textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} autoFocus aria-label={t('Liste')} placeholder={'Anna, Ben\nJack (m)\nRon, Harry, Lily (kind, 4)'} />
-          {lines.length > 0 && (
+          <Textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} autoFocus aria-label={t('Liste')} className="font-mono text-sm" placeholder={'Anna, Ben\nJack (m)\nRon, Harry, Lily (kind, 4)'} />
+          {(changes > 0 || wrong.length > 0 || plan.kept.length > 0) && (
             <ul className="divide-y rounded-lg border text-sm">
-              {lines.map((line, i) => {
-                const names = line.persons.map((p) => p.name)
-                const twice = !line.error && known.has(sameGuests(names))
-                return (
-                  <li key={i} className="space-y-1 px-3 py-2">
-                    {line.error ? (
-                      <p className="text-destructive">
-                        {line.text.trim()}: {errors[line.error]}
-                      </p>
-                    ) : (
-                      <p>
-                        {greeting(names, line.salutation)}
-                        {line.persons.some((p) => p.isChild) && (
-                          <span className="text-muted-foreground">
-                            {' '}
-                            {line.persons.filter((p) => p.isChild).map((p) => (p.age === 1 ? t('{name}: Kind, 1 Jahr', { name: p.name }) : p.age ? t('{name}: Kind, {age} Jahre', { name: p.name, age: p.age }) : t('{name}: Kind', { name: p.name }))).join(' · ')}
-                          </span>
-                        )}
-                      </p>
-                    )}
-                    {twice && (
-                      <Label className="flex min-h-11 items-center gap-2 font-normal text-muted-foreground md:min-h-8">
-                        <Checkbox checked={again[i] === true} onCheckedChange={(v) => setAgain((a) => ({ ...a, [i]: v === true }))} />
-                        {t('Gibt es schon. Trotzdem noch einmal anlegen')}
-                      </Label>
-                    )}
-                  </li>
-                )
-              })}
+              {wrong.map((line, i) => (
+                <li key={`w${i}`} className="px-3 py-2 text-destructive">
+                  {line.text.trim()}: {errors[line.error]}
+                </li>
+              ))}
+              {plan.added.map((line, i) => (
+                <li key={`a${i}`} className="px-3 py-2">
+                  <span className="text-muted-foreground">{t('Neu')}:</span> {names(line)}
+                </li>
+              ))}
+              {plan.changed.map(({ link, line }) => (
+                <li key={`c${link.id}`} className="px-3 py-2">
+                  <span className="text-muted-foreground">{t('Geändert')}:</span> {guestNames(link.guests)} → {formatLine({ ...link, persons: line.persons, salutation: line.salutation })}
+                </li>
+              ))}
+              {plan.removed.map((link) => (
+                <li key={`r${link.id}`} className="px-3 py-2 text-destructive">
+                  {t('Wird gelöscht')}: {guestNames(link.guests)}
+                </li>
+              ))}
+              {plan.kept.map((link) => (
+                <li key={`k${link.id}`} className="px-3 py-2 text-muted-foreground">
+                  {t('{names} haben schon geantwortet und bleiben.', { names: guestNames(link.guests) })}
+                </li>
+              ))}
             </ul>
           )}
+          <p className="text-sm text-muted-foreground">{t('Geänderte Einladungen behalten ihren Link und Code.')}</p>
           <DialogFooter>
-            <Button type="submit" disabled={save.isPending || wanted.length === 0}>
-              {t('{n} Einladungen anlegen', { n: wanted.length })}
+            <Button type="submit" disabled={save.isPending || changes === 0 || wrong.length > 0}>
+              {t('Speichern')}
             </Button>
           </DialogFooter>
         </form>

@@ -51,4 +51,70 @@ export function parseLine(text: string): ParsedLine {
   return line
 }
 
-export const sameGuests = (names: string[]) => names.map((n) => n.trim().toLowerCase()).sort().join('|')
+// The reverse of parseLine: an invitation as one editable line.
+export function formatLine(link: InviteLink) {
+  return link.persons
+    .map((p, i) => {
+      const notes = [p.isChild && 'kind', p.isChild && p.age > 0 && String(p.age), i === 0 && link.salutation === 'lieber' && 'm'].filter(Boolean)
+      return notes.length ? `${p.name} (${notes.join(', ')})` : p.name
+    })
+    .join(', ')
+}
+
+const same = (line: ParsedLine, link: InviteLink) =>
+  line.salutation === (link.persons.length === 1 ? link.salutation || 'liebe' : '') &&
+  line.persons.length === link.persons.length &&
+  line.persons.every((p, i) => p.name === link.persons[i].name && p.isChild === link.persons[i].isChild && p.age === link.persons[i].age)
+
+export interface ListPlan {
+  added: ParsedLine[]
+  changed: { link: InviteLink; line: ParsedLine }[]
+  removed: InviteLink[]
+  // Dropped from the list but already answered, so they stay.
+  kept: InviteLink[]
+}
+
+// The invitations in the order the list shows them, oldest first.
+export function listed(links: InviteLink[]) {
+  return links.filter((l) => l.persons.length > 0).reverse()
+}
+
+// What has to happen so that the invitations match the edited list. A line
+// that still shares a name with an invitation changes it, so its link and
+// code stay the same.
+export function planList(lines: ParsedLine[], links: InviteLink[]): ListPlan {
+  const before = listed(links)
+  const left = [...before]
+  const open: [ParsedLine, number][] = []
+  const inPlace = lines.length === before.length
+  lines.forEach((line, i) => {
+    // An unreadable line decides nothing yet.
+    if (line.error) {
+      if (inPlace && left.includes(before[i])) left.splice(left.indexOf(before[i]), 1)
+      return
+    }
+    const at = left.findIndex((l) => same(line, l))
+    if (at >= 0) left.splice(at, 1)
+    else open.push([line, i])
+  })
+  const plan: ListPlan = { added: [], changed: [], removed: [], kept: [] }
+  // With no line added or removed, a rewritten line is still the same invitation.
+  for (const [line, i] of open) {
+    const there = inPlace ? left.indexOf(before[i]) : -1
+    if (there >= 0) {
+      plan.changed.push({ link: left.splice(there, 1)[0], line })
+      continue
+    }
+    const names = new Set(line.persons.map((p) => p.name.toLowerCase()))
+    let best = -1
+    let most = 0
+    left.forEach((l, i) => {
+      const shared = l.guests.filter((g) => names.has(g.toLowerCase())).length
+      if (shared > most) [best, most] = [i, shared]
+    })
+    if (best >= 0) plan.changed.push({ link: left.splice(best, 1)[0], line })
+    else plan.added.push(line)
+  }
+  for (const link of left) (link.responses > 0 ? plan.kept : plan.removed).push(link)
+  return plan
+}
