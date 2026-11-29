@@ -758,4 +758,5 @@ export const en: Record<string, string> = {
   'Wird gelöscht': 'Will be deleted',
   '{names} haben schon geantwortet und bleiben.': '{names} have already replied and stay.',
   'Geänderte Einladungen behalten ihren Link und Code.': 'Changed invitations keep their link and code.',
+  'Noch etwas?': 'Anything else?',
 }

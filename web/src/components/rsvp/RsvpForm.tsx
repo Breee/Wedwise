@@ -405,7 +405,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
               })}
               <div className="mt-2 space-y-2">
                 <Label htmlFor="allergies">{t('Allergien')} <span className="font-normal text-muted-foreground">{t('(optional)')}</span></Label>
-                <AllergyField value={person.allergies} onChange={(allergies) => updateAttendee(pi, { allergies })} />
+                <AllergyField key={pi} value={person.allergies} onChange={(allergies) => updateAttendee(pi, { allergies })} />
               </div>
             </CardContent>
           </Card>
@@ -720,25 +720,82 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
 const choice = 'h-14 w-full justify-start px-4 text-base'
 
 // Allergies as free text; the word being typed gets matching suggestions.
+// Finished entries show as pills; the field only holds the one being typed.
 function AllergyField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const parts = value.split(',')
-  const typed = parts[parts.length - 1].trim()
-  const before = parts.slice(0, -1).map((x) => x.trim()).filter(Boolean)
-  const suggestions = allergySuggestions(typed, [...before, typed])
+  const [items, setItems] = useState(() => value.split(',').map((x) => x.trim()).filter(Boolean))
+  const [draft, setDraft] = useState('')
+  const [typing, setTyping] = useState(false)
+  const save = (list: string[], text: string) => {
+    setItems(list)
+    setDraft(text)
+    onChange([...list, text.trim()].filter(Boolean).join(', '))
+  }
+  const add = (text: string) => {
+    const entry = text.replace(/,/g, ' ').trim()
+    const known = items.some((i) => i.toLowerCase() === entry.toLowerCase())
+    save(entry && !known ? [...items, entry] : items, '')
+  }
+  const suggestions = typing ? allergySuggestions(draft.trim(), items) : []
   return (
-    <div className="relative">
-      <Input id="allergies" placeholder={t('Zum Beispiel Nüsse')} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" enterKeyHint="next" />
-      {suggestions.length > 0 && (
-        <ul className="absolute inset-x-0 top-full z-20 mt-1 divide-y rounded-md border bg-popover shadow-md">
-          {suggestions.map((s) => (
-            <li key={s}>
-              <button type="button" className="flex min-h-11 w-full items-center px-3 text-left text-sm hover:bg-accent" onClick={() => onChange([...before, s].join(', ') + ', ')}>
-                {s}
+    <div className="space-y-2">
+      {items.length > 0 && (
+        <ul className="flex flex-wrap gap-2">
+          {items.map((item, i) => (
+            <li key={item} className="flex items-center gap-1 rounded-full border bg-secondary/60 py-1 pr-1 pl-3 text-sm">
+              {item}
+              <button
+                type="button"
+                className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"
+                aria-label={t('{name} entfernen', { name: item })}
+                onClick={() => save(items.filter((_, j) => j !== i), draft)}
+              >
+                <X className="size-3.5" />
               </button>
             </li>
           ))}
         </ul>
       )}
+      <div className="relative">
+        <Input
+          id="allergies"
+          placeholder={items.length ? t('Noch etwas?') : t('Zum Beispiel Nüsse')}
+          value={draft}
+          onChange={(e) => {
+            setTyping(true)
+            const text = e.target.value
+            if (text.includes(',')) add(text)
+            else save(items, text)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              add(draft)
+            }
+          }}
+          onBlur={() => {
+            setTyping(false)
+            add(draft)
+          }}
+          autoComplete="off"
+          enterKeyHint="done"
+        />
+        {suggestions.length > 0 && (
+          <ul className="absolute inset-x-0 top-full z-20 mt-1 divide-y rounded-md border bg-popover shadow-md">
+            {suggestions.map((s) => (
+              <li key={s}>
+                <button
+                  type="button"
+                  className="flex min-h-11 w-full items-center px-3 text-left text-sm hover:bg-accent"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => add(s)}
+                >
+                  {s}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   )
 }
