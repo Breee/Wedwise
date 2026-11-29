@@ -105,8 +105,8 @@ function ContentPage() {
             <CardHeader>
               <CardTitle>{t('Design')}</CardTitle>
             </CardHeader>
-            <CardContent className="grid gap-8 lg:grid-cols-[1fr_auto]">
-              <div className="grid content-start gap-4">
+            <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="grid min-w-0 content-start gap-4">
               <div className="grid gap-2">
                 <Label>{t('Thema')}</Label>
                 <Select value={draft.theme || themes[0]?.name} onValueChange={(v) => set('theme', v)}>
