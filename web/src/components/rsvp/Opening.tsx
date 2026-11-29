@@ -219,7 +219,7 @@ function Fireflies({ opened, names, date, venue, writing, onDone }: { opened: bo
   // Whoever waits is told where to tap.
   const [nudge, setNudge] = useState(false)
   useEffect(() => {
-    const timer = setTimeout(() => setNudge(!finger.current.used), 4000)
+    const timer = setTimeout(() => setNudge(!finger.current.used), 2200)
     return () => clearTimeout(timer)
   }, [])
 
@@ -357,7 +357,8 @@ function Fireflies({ opened, names, date, venue, writing, onDone }: { opened: bo
           }
           if (m.held) {
             const angle = time * m.spin + m.phase
-            const ring = m.orbit * swell * (1 + 0.18 * Math.sin(time * 0.7 + m.phase * 3))
+            // Each one winds in towards the light and out again, so the ring reads as a spiral.
+            const ring = m.orbit * swell * (0.75 + 0.6 * Math.sin(time * 0.9 + m.phase * 3))
             m.vx += ((midX + Math.cos(angle) * ring - m.x) * 40 - m.vx * 9) * dt
             m.vy += ((midY + Math.sin(angle) * ring * 0.7 - m.y) * 40 - m.vy * 9) * dt
             held++
