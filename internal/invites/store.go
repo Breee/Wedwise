@@ -52,6 +52,8 @@ type Person struct {
 	// Diet and Allergies prefill the reply form; empty means not known.
 	Diet      string `json:"diet"`
 	Allergies string `json:"allergies"`
+	// Gender is m, w or empty; kept for statistics.
+	Gender string `json:"gender"`
 }
 
 // Link is a shareable invite link.
@@ -260,6 +262,9 @@ func (s *Store) sealPersons(persons []Person, salutation string) (string, error)
 		}
 		if !p.IsChild {
 			p.Age = 0
+		}
+		if p.Gender != "" && p.Gender != "m" && p.Gender != "w" {
+			return "", fmt.Errorf("%w: gender must be m or w", ErrValidation)
 		}
 		if p.Diet != "" && p.Diet != "none" && p.Diet != "vegetarian" && p.Diet != "vegan" {
 			return "", fmt.Errorf("%w: unknown diet", ErrValidation)

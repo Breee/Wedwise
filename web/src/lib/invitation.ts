@@ -33,7 +33,6 @@ export interface ParsedLine {
 // split by commas, notes about a person in brackets.
 export function parseLine(text: string): ParsedLine {
   const line: ParsedLine = { text, persons: [], salutation: '', error: '' }
-  let man = false
   for (const part of text.match(/[^,(]*(\([^)]*\))?[^,(]*/g) ?? []) {
     if (!part.trim()) continue
     const [, name, notes] = /^([^(]*)(?:\(([^)]*)\))?\s*$/.exec(part) ?? []
@@ -43,20 +42,25 @@ export function parseLine(text: string): ParsedLine {
       const age = /^(?:kind|kid)?\s*(\d{1,2})\s*(y|j|jahre?)?$/.exec(note)
       if (note === 'kid' || note === 'kind') person.isChild = true
       else if (age && Number(age[1]) <= 17) Object.assign(person, { isChild: true, age: Number(age[1]) })
+      else if (note === 'alles' || note === 'isst alles') person.diet = 'none'
       else if (note === 'vegetarisch' || note === 'vegetarian') person.diet = 'vegetarian'
       else if (note === 'vegan') person.diet = 'vegan'
       else if (/^(ohne|allergie:?)\s+\S/.test(note)) {
         const allergy = note.replace(/^(ohne|allergie:?)\s+/, '')
         const original = /^(?:ohne|allergie:?)\s+(.*)$/i.exec(notesOf(notes ?? '', note))?.[1] ?? allergy
         person.allergies = person.allergies ? `${person.allergies}, ${original}` : original
-      } else if (note === 'm') man = true
-      else if (note !== 'w' && note !== 'f') return { ...line, error: 'note' }
+      } else if (note === 'm') person.gender = 'm'
+      else if (note === 'w' || note === 'f') person.gender = 'w'
+      else {
+        const original = notesOf(notes ?? '', note)
+        person.allergies = person.allergies ? `${person.allergies}, ${original}` : original
+      }
     }
     line.persons.push(person)
   }
   if (line.persons.length === 0) return { ...line, error: 'name' }
   if (line.persons.length > MAX_PERSONS) return { ...line, error: 'many' }
-  if (line.persons.length === 1) line.salutation = man ? 'lieber' : 'liebe'
+  if (line.persons.length === 1) line.salutation = line.persons[0].gender === 'm' ? 'lieber' : 'liebe'
   return line
 }
 
@@ -65,11 +69,12 @@ export function formatLine(link: InviteLink) {
   return link.persons
     .map((p, i) => {
       const notes = [
+        (p.gender || (i === 0 && link.persons.length === 1 && link.salutation === 'lieber' ? 'm' : '')) || false,
         p.isChild && (p.age > 0 ? `Kind ${p.age}` : 'Kind'),
+        p.diet === 'none' && 'Alles',
         p.diet === 'vegetarian' && 'vegetarisch',
         p.diet === 'vegan' && 'vegan',
-        ...(p.allergies ?? '').split(',').map((a) => a.trim()).filter(Boolean).map((a) => `ohne ${a}`),
-        i === 0 && link.salutation === 'lieber' && 'm',
+        ...(p.allergies ?? '').split(',').map((a) => a.trim()).filter(Boolean),
       ].filter(Boolean)
       return notes.length ? `${p.name} (${notes.join(', ')})` : p.name
     })
@@ -80,7 +85,8 @@ const same = (line: ParsedLine, link: InviteLink) =>
   line.salutation === (link.persons.length === 1 ? link.salutation || 'liebe' : '') &&
   line.persons.length === link.persons.length &&
   line.persons.every((p, i) => p.name === link.persons[i].name && p.isChild === link.persons[i].isChild && p.age === link.persons[i].age &&
-      (p.diet || 'none') === (link.persons[i].diet || 'none') && (p.allergies ?? '') === (link.persons[i].allergies ?? ''))
+      (p.diet || 'none') === (link.persons[i].diet || 'none') && (p.allergies ?? '') === (link.persons[i].allergies ?? '') &&
+      (p.gender ?? '') === (link.persons[i].gender ?? ''))
 
 export interface ListPlan {
   added: ParsedLine[]

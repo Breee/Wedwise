@@ -225,6 +225,7 @@ export interface InvitePerson {
   isChild: boolean
   age: number
   diet?: '' | 'none' | 'vegetarian' | 'vegan'
+  gender?: '' | 'm' | 'w'
   allergies?: string
 }
 

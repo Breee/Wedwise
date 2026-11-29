@@ -647,7 +647,7 @@ export const en: Record<string, string> = {
   'Hier fehlt ein Name.': 'A name is missing here.',
   'Höchstens zehn Personen pro Einladung.': 'At most ten persons per invitation.',
   'Die Angabe in Klammern ist nicht lesbar.': 'The note in brackets cannot be read.',
-  'Eine Zeile pro Einladung, die Personen mit Komma getrennt. Angaben in Klammern direkt nach dem Namen, mit Komma getrennt: Kind 6, vegetarisch, vegan, ohne Nüsse, m für „Lieber“. Beispiel: Mia (Kind 6, vegetarisch, ohne Nüsse)': 'One line per invitation, persons separated by commas. Details in brackets right after the name, separated by commas: Kind 6, vegetarisch, vegan, ohne Nüsse, m for “Lieber”. Example: Mia (Kind 6, vegetarisch, ohne Nüsse)',
+  'Eine Zeile pro Einladung, die Personen mit Komma getrennt. Angaben in Klammern direkt nach dem Namen, mit Komma getrennt: m oder w, Kind 6, Alles, vegetarisch oder vegan, dann Allergien. Beispiel: Alex (m, Alles, Laktose), Mia (w, Kind 6, vegetarisch, Nüsse)': 'One line per invitation, persons separated by commas. Details in brackets right after the name, separated by commas: Kind 6, vegetarisch, vegan, ohne Nüsse, m for “Lieber”. Example: Mia (Kind 6, vegetarisch, ohne Nüsse)',
   'Liste': 'List',
   '{name}: Kind, {age} Jahre': '{name}: child, {age} years',
   '{name}: Kind, 1 Jahr': '{name}: child, 1 year',
