@@ -362,9 +362,9 @@ function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose
         >
           <DialogHeader>
             <DialogTitle>{t('Liste bearbeiten')}</DialogTitle>
-            <DialogDescription>{t('Eine Zeile pro Einladung, die Personen mit Komma getrennt. In Klammern: (kind), (kind, 4) für das Alter, (vegetarisch), (vegan), (ohne Nüsse) für Allergien, (m) für „Lieber“.')}</DialogDescription>
+            <DialogDescription>{t('Eine Zeile pro Einladung, die Personen mit Komma getrennt. Angaben in Klammern direkt nach dem Namen, mit Komma getrennt: Kind 6, vegetarisch, vegan, ohne Nüsse, m für „Lieber“. Beispiel: Mia (Kind 6, vegetarisch, ohne Nüsse)')}</DialogDescription>
           </DialogHeader>
-          <Textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} autoFocus aria-label={t('Liste')} className="font-mono text-sm" placeholder={'Anna, Ben\nJack (m)\nRon, Harry, Lily (kind, 4)'} />
+          <Textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} autoFocus aria-label={t('Liste')} className="font-mono text-sm" placeholder={'Anna, Ben\nJack (m)\nRon, Harry, Lily (Kind 4, vegan)'} />
           {(changes > 0 || wrong.length > 0 || plan.kept.length > 0) && (
             <ul className="divide-y rounded-lg border text-sm">
               {wrong.map((line, i) => (

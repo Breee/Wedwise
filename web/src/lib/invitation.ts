@@ -40,7 +40,7 @@ export function parseLine(text: string): ParsedLine {
     if (name === undefined || !name.trim()) return { ...line, error: 'name' }
     const person: InvitePerson = { name: name.trim().replace(/\s+/g, ' '), isChild: false, age: 0 }
     for (const note of (notes ?? '').split(',').map((n) => n.trim().toLowerCase()).filter(Boolean)) {
-      const age = /^(\d{1,2})\s*(y|j|jahre?)?$/.exec(note)
+      const age = /^(?:kind|kid)?\s*(\d{1,2})\s*(y|j|jahre?)?$/.exec(note)
       if (note === 'kid' || note === 'kind') person.isChild = true
       else if (age && Number(age[1]) <= 17) Object.assign(person, { isChild: true, age: Number(age[1]) })
       else if (note === 'vegetarisch' || note === 'vegetarian') person.diet = 'vegetarian'
@@ -65,8 +65,7 @@ export function formatLine(link: InviteLink) {
   return link.persons
     .map((p, i) => {
       const notes = [
-        p.isChild && 'kind',
-        p.isChild && p.age > 0 && String(p.age),
+        p.isChild && (p.age > 0 ? `Kind ${p.age}` : 'Kind'),
         p.diet === 'vegetarian' && 'vegetarisch',
         p.diet === 'vegan' && 'vegan',
         ...(p.allergies ?? '').split(',').map((a) => a.trim()).filter(Boolean).map((a) => `ohne ${a}`),
