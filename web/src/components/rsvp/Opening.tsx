@@ -219,7 +219,7 @@ function Fireflies({ opened, names, date, venue, writing, onDone }: { opened: bo
   // Whoever waits is told where to tap.
   const [nudge, setNudge] = useState(false)
   useEffect(() => {
-    const timer = setTimeout(() => setNudge(!finger.current.used), 2200)
+    const timer = setTimeout(() => setNudge(!finger.current.used), 1000)
     return () => clearTimeout(timer)
   }, [])
 
