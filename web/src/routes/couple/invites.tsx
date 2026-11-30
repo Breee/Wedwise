@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils'
 import { useState, type ReactNode } from 'react'
 import Editor from 'react-simple-code-editor'
 import { copyText, reportLinkCopy } from '@/lib/clipboard'
@@ -313,7 +314,7 @@ function NameDialog({ link, onClose, onSaved }: { link: InviteLink | null; onClo
             </div>
           )}
           {named.length > 0 && <p className="text-sm text-muted-foreground">{greeting(names, salutation)}</p>}
-          <DialogFooter>
+          <DialogFooter className="sticky -bottom-4 -mx-4 border-t bg-background p-4 sm:static sm:mx-0 sm:border-0 sm:p-0">
             <Button type="submit" disabled={save.isPending || (!link && named.length === 0)}>
               {t('Speichern')}
             </Button>
@@ -326,6 +327,7 @@ function NameDialog({ link, onClose, onSaved }: { link: InviteLink | null; onClo
 
 function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose: () => void; onSaved: () => void }) {
   const [text, setText] = useState(() => listed(links).map(formatLine).join('\n'))
+  const [wide] = useState(() => matchMedia('(min-width: 640px)').matches)
   const lines = text.split('\n').filter((l) => l.trim()).map(parseLine)
   const errors: Record<string, string> = {
     name: t('Hier fehlt ein Name.'),
@@ -352,7 +354,7 @@ function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[94svh] overflow-y-auto sm:max-w-[min(72rem,96vw)]">
+      <DialogContent className="h-svh max-h-svh w-screen max-w-none overflow-y-auto rounded-none p-4 sm:h-auto sm:max-h-[94svh] sm:w-full sm:max-w-[min(72rem,96vw)] sm:rounded-lg sm:p-6">
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -362,11 +364,15 @@ function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose
         >
           <DialogHeader>
             <DialogTitle>{t('Liste bearbeiten')}</DialogTitle>
-            <DialogDescription>{t('Eine Zeile pro Einladung, die Personen mit Komma getrennt. Angaben in Klammern direkt nach dem Namen, mit Komma getrennt: m oder w, Kind 6, Alles, vegetarisch oder vegan, dann Allergien. Beispiel: Alex (m, Alles, Laktose), Mia (w, Kind 6, vegetarisch, Nüsse)')}</DialogDescription>
+            <DialogDescription className="sr-only sm:not-sr-only">{t('Eine Zeile pro Einladung, die Personen mit Komma getrennt. Angaben in Klammern direkt nach dem Namen, mit Komma getrennt: m oder w, Kind 6, Alles, vegetarisch oder vegan, dann Allergien. Beispiel: Alex (m, Alles, Laktose), Mia (w, Kind 6, vegetarisch, Nüsse)')}</DialogDescription>
           </DialogHeader>
-          <Legend />
+          <details open={wide} className="text-sm sm:contents">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium sm:hidden">{t('So schreibt ihr die Liste')}</summary>
+            <p className="mb-3 text-muted-foreground sm:hidden">{t('Eine Zeile pro Einladung, die Personen mit Komma getrennt. Angaben in Klammern direkt nach dem Namen, mit Komma getrennt: m oder w, Kind 6, Alles, vegetarisch oder vegan, dann Allergien. Beispiel: Alex (m, Alles, Laktose), Mia (w, Kind 6, vegetarisch, Nüsse)')}</p>
+            <Legend />
+          </details>
           <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-            <div className="max-h-[60svh] min-h-80 overflow-y-auto rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring">
+            <div className="min-h-48 rounded-md lg:max-h-[60svh] lg:min-h-80 lg:overflow-y-auto border bg-background focus-within:ring-2 focus-within:ring-ring">
               <Editor
                 value={text}
                 onValueChange={setText}
@@ -375,7 +381,7 @@ function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose
                 autoFocus
                 aria-label={t('Liste')}
                 placeholder={'Anna, Ben\nJack (m)\nRon, Harry, Lily (Kind 4, vegan)'}
-                className="min-h-80 font-mono text-sm leading-6"
+                className="min-h-48 font-mono text-sm leading-6 lg:min-h-80"
                 textareaClassName="outline-none"
               />
             </div>
@@ -433,7 +439,10 @@ const NOTE_STYLE: Record<NoteKind, string> = {
 // Colours the list as it is typed; the text itself is never changed.
 function highlight(code: string): ReactNode {
   return code.split('\n').map((line, n) => (
-    <span key={n} className={parseLine(line).error && line.trim() ? 'underline decoration-destructive decoration-wavy' : undefined}>
+    <span
+      key={n}
+      className={cn(n % 2 === 1 && 'bg-muted/70 box-decoration-clone', parseLine(line).error && line.trim() && 'underline decoration-destructive decoration-wavy')}
+    >
       {n > 0 && '\n'}
       {line.split(/(\([^)]*\)?)/).map((part, i) =>
         part.startsWith('(') ? (

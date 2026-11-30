@@ -776,4 +776,5 @@ export const en: Record<string, string> = {
   'Weitere Personen in der Antwort': 'Extra persons in the reply',
   'Gäste dürfen Personen hinzufügen': 'Guests may add persons',
   'Nur mit +1 in der Gästeliste': 'Only with +1 in the guest list',
+  'So schreibt ihr die Liste': 'How to write the list',
 }
