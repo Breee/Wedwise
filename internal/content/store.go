@@ -43,6 +43,7 @@ const (
 	keyPrivacy              = "privacy"
 	keyDisplayFont          = "theme.displayFont"
 	keyDisplaySize          = "theme.displaySize"
+	keyReplyAdd             = "reply.add"
 	keyInviteWriting        = "invite.writing"
 	keyInviteMessage        = "invite.message"
 	maxInviteMessage        = 2000
@@ -84,6 +85,7 @@ func (s *Store) Get(ctx context.Context) (Content, error) {
 		Privacy:       blocks[keyPrivacy],
 		DisplayFont:   blocks[keyDisplayFont],
 		DisplaySize:   blocks[keyDisplaySize],
+		ReplyAdd:      blocks[keyReplyAdd],
 		InviteWriting: blocks[keyInviteWriting],
 		InviteMessage: blocks[keyInviteMessage],
 		Date:          blocks[keyDate],
@@ -149,6 +151,7 @@ func (s *Store) Replace(ctx context.Context, updated Content) (Content, error) {
 		keyPrivacy:             normalized.Privacy,
 		keyDisplayFont:         normalized.DisplayFont,
 		keyDisplaySize:         normalized.DisplaySize,
+		keyReplyAdd:            normalized.ReplyAdd,
 		keyInviteWriting:       normalized.InviteWriting,
 		keyInviteMessage:       normalized.InviteMessage,
 		keyNames:               encodeBlock(normalized.Names),
@@ -306,6 +309,9 @@ func normalize(input Content) (Content, error) {
 	case "", "smaller", "small", "large":
 	default:
 		return Content{}, fmt.Errorf("%w: displaySize must be smaller, small or large", ErrValidation)
+	}
+	if input.ReplyAdd != "" && input.ReplyAdd != "off" {
+		return Content{}, fmt.Errorf("%w: replyAdd must be empty or off", ErrValidation)
 	}
 	names := make([]string, 0, len(input.Names))
 	for _, name := range input.Names {

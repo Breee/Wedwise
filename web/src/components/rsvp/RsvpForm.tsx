@@ -120,7 +120,9 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
   // A link for one person speaks to that person alone.
   const solo = persons?.length === 1
   // A single guest who has not added anyone yet is offered a plus-one.
-  const alone = solo && attendees.length === 1
+  const alone = solo && attendees.length === 1 && persons?.[0]?.plusOne === true
+  // Guests may add persons unless the couple turned that off; a plus-one always may.
+  const closed = site?.content.replyAdd === 'off' && !alone
   // Set while a page was opened from the summary; "Weiter" then leads back there.
   const [review, setReview] = useState(false)
   // Whether everyone eats everything, which skips the question per person.
@@ -144,7 +146,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
     : ['who', 'status', 'message']
   )
     .filter((p) => (!known || p !== 'who') && (p !== 'plan' || wantsContribution))
-    .flatMap((p) => (p === 'people' ? ['people', ...(attendees.length > 1 && !allTold ? ['food'] : []), ...attendees.flatMap(asked), 'more'] : [p]))
+    .flatMap((p) => (p === 'people' ? ['people', ...(attendees.length > 1 && !allTold ? ['food'] : []), ...attendees.flatMap(asked), ...(closed ? [] : ['more'])] : [p]))
   const [index, setIndex] = useState(draft?.index ?? 0)
   const sent = useRef(false)
   useEffect(() => {
@@ -331,7 +333,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
                   </div>
                 </div>
               ))}
-              {attendees.length < MAX_ATTENDEES && (
+              {attendees.length < MAX_ATTENDEES && !closed && (
                 <div className="space-y-2">
                   <p className="font-medium">{t('Fehlt jemand?')}</p>
                   <Button

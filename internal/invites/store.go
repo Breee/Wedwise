@@ -54,6 +54,8 @@ type Person struct {
 	Allergies string `json:"allergies"`
 	// Gender is m, w or empty; kept for statistics.
 	Gender string `json:"gender"`
+	// PlusOne lets a single guest bring a companion.
+	PlusOne bool `json:"plusOne"`
 }
 
 // Link is a shareable invite link.

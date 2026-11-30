@@ -151,6 +151,16 @@ function ContentPage() {
                 </Select>
               </div>
               <div className="grid gap-2">
+                <Label>{t('Weitere Personen in der Antwort')}</Label>
+                <Select value={draft.replyAdd || 'on'} onValueChange={(v) => set('replyAdd', v === 'off' ? 'off' : '')}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="on">{t('Gäste dürfen Personen hinzufügen')}</SelectItem>
+                    <SelectItem value="off">{t('Nur mit +1 in der Gästeliste')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
                 <Label>{t('Größe der Überschriften')}</Label>
                 <Select value={draft.displaySize || 'normal'} onValueChange={(v) => set('displaySize', v === 'normal' ? '' : (v as 'smaller' | 'small' | 'large'))}>
                   <SelectTrigger><SelectValue /></SelectTrigger>

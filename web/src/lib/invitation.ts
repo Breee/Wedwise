@@ -31,12 +31,13 @@ export interface ParsedLine {
 
 // "ron (vegan), harry (ohne Nüsse), somekid(kid,1y)": one invitation, persons
 // split by commas, notes about a person in brackets.
-export type NoteKind = 'gender' | 'child' | 'diet' | 'allergy'
+export type NoteKind = 'gender' | 'child' | 'diet' | 'allergy' | 'plus'
 
 // What a note in brackets means; anything unknown is an allergy.
 export function noteKind(note: string): NoteKind {
   const n = note.trim().toLowerCase()
   if (n === 'm' || n === 'w' || n === 'f') return 'gender'
+  if (n === '+1') return 'plus'
   if (n === 'kid' || n === 'kind' || /^(?:kind|kid)?\s*(\d{1,2})\s*(y|j|jahre?)?$/.test(n)) return 'child'
   if (['alles', 'isst alles', 'vegetarisch', 'vegetarian', 'vegan'].includes(n)) return 'diet'
   return 'allergy'
@@ -60,7 +61,8 @@ export function parseLine(text: string): ParsedLine {
         const allergy = note.replace(/^(ohne|allergie:?)\s+/, '')
         const original = /^(?:ohne|allergie:?)\s+(.*)$/i.exec(notesOf(notes ?? '', note))?.[1] ?? allergy
         person.allergies = person.allergies ? `${person.allergies}, ${original}` : original
-      } else if (note === 'm') person.gender = 'm'
+      } else if (note === '+1') person.plusOne = true
+      else if (note === 'm') person.gender = 'm'
       else if (note === 'w' || note === 'f') person.gender = 'w'
       else {
         const original = notesOf(notes ?? '', note)
@@ -85,6 +87,7 @@ export function formatLine(link: InviteLink) {
         p.diet === 'none' && 'Alles',
         p.diet === 'vegetarian' && 'vegetarisch',
         p.diet === 'vegan' && 'vegan',
+        p.plusOne && '+1',
         ...(p.allergies ?? '').split(',').map((a) => a.trim()).filter(Boolean),
       ].filter(Boolean)
       return notes.length ? `${p.name} (${notes.join(', ')})` : p.name
@@ -97,7 +100,7 @@ const same = (line: ParsedLine, link: InviteLink) =>
   line.persons.length === link.persons.length &&
   line.persons.every((p, i) => p.name === link.persons[i].name && p.isChild === link.persons[i].isChild && p.age === link.persons[i].age &&
       (p.diet || 'none') === (link.persons[i].diet || 'none') && (p.allergies ?? '') === (link.persons[i].allergies ?? '') &&
-      (p.gender ?? '') === (link.persons[i].gender ?? ''))
+      (p.gender ?? '') === (link.persons[i].gender ?? '') && !!p.plusOne === !!link.persons[i].plusOne)
 
 export interface ListPlan {
   added: ParsedLine[]

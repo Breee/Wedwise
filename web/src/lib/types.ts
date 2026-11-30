@@ -124,6 +124,7 @@ export interface Content {
   inviteMessage?: string
   displayFont?: '' | 'playfair' | 'garamond' | 'fraunces' | 'lora'
   displaySize?: '' | 'smaller' | 'small' | 'large'
+  replyAdd?: '' | 'off'
   updatedAt?: string
 }
 
@@ -228,6 +229,7 @@ export interface InvitePerson {
   diet?: '' | 'none' | 'vegetarian' | 'vegan'
   gender?: '' | 'm' | 'w'
   allergies?: string
+  plusOne?: boolean
 }
 
 export interface InviteLinkStatus {

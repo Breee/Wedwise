@@ -772,4 +772,8 @@ export const en: Record<string, string> = {
   'Bringst du jemanden mit?': 'Bringing someone along?',
   'Partnerin, Partner oder Begleitung? Bring sie oder ihn gern mit.': 'Partner or a plus-one? Feel free to bring them.',
   'Begleitung hinzufügen': 'Add a plus-one',
+  'Begleitung erlaubt': 'Plus-one allowed',
+  'Weitere Personen in der Antwort': 'Extra persons in the reply',
+  'Gäste dürfen Personen hinzufügen': 'Guests may add persons',
+  'Nur mit +1 in der Gästeliste': 'Only with +1 in the guest list',
 }

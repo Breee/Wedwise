@@ -427,6 +427,7 @@ const NOTE_STYLE: Record<NoteKind, string> = {
   child: 'text-amber-700 dark:text-amber-300',
   diet: 'text-emerald-700 dark:text-emerald-300',
   allergy: 'text-rose-700 dark:text-rose-300',
+  plus: 'text-violet-700 dark:text-violet-300',
 }
 
 // Colours the list as it is typed; the text itself is never changed.
@@ -462,6 +463,7 @@ function Legend() {
     ['gender', t('Geschlecht'), 'm, w'],
     ['child', t('Kind'), 'Kind, Kind 6'],
     ['diet', t('Ernährung'), 'Alles, vegetarisch, vegan'],
+    ['plus', t('Begleitung erlaubt'), '+1'],
     ['allergy', t('Allergien & Unverträglichkeiten'), t('alles andere, z. B. Nüsse')],
   ]
   return (
@@ -494,6 +496,7 @@ function ListPreview({ lines }: { lines: ReturnType<typeof parseLine>[] }) {
                   {p.gender && <span className={`ml-1 ${NOTE_STYLE.gender}`}>{p.gender}</span>}
                   {p.isChild && <span className={`ml-1 ${NOTE_STYLE.child}`}>{p.age > 0 ? t('Kind, {age} Jahre', { age: p.age }) : t('Kind')}</span>}
                   {p.diet && p.diet !== 'none' && <span className={`ml-1 ${NOTE_STYLE.diet}`}>{p.diet === 'vegan' ? t('vegan') : t('vegetarisch')}</span>}
+                  {p.plusOne && <span className={`ml-1 ${NOTE_STYLE.plus}`}>+1</span>}
                   {p.allergies && <span className={`ml-1 ${NOTE_STYLE.allergy}`}>{p.allergies}</span>}
                 </span>
               ))}

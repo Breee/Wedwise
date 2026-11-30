@@ -98,6 +98,7 @@ type Content struct {
 	Privacy       string          `json:"privacy"`       // optional privacy note shown in the footer
 	DisplayFont   string          `json:"displayFont"`   // heading font: empty for the theme's own
 	DisplaySize   string          `json:"displaySize"`   // heading size: empty, smaller, small or large
+	ReplyAdd      string          `json:"replyAdd"`      // empty: guests may add persons; off: only a plus-one
 	InviteMessage string          `json:"inviteMessage"` // template for the message that carries an invitation link
 	InviteWriting string          `json:"inviteWriting"` // how the fireflies write the names: letters (default) or sweep
 	UpdatedAt     time.Time       `json:"updatedAt"`
