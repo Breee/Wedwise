@@ -6,6 +6,13 @@ export const DISPLAY_FONTS = {
   lora: 'Lora',
 } as const
 
+// Heading sizes relative to the design's own.
+export const DISPLAY_SIZES = { smaller: 0.82, small: 0.91, large: 1.1 } as const
+
+export function displayScale(size: string | undefined) {
+  return String(DISPLAY_SIZES[size as keyof typeof DISPLAY_SIZES] ?? 1)
+}
+
 export type DisplayFont = keyof typeof DISPLAY_FONTS
 
 export function displayFamily(font: string | undefined, fallback: string) {

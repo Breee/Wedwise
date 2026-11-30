@@ -20,7 +20,7 @@ import { DEFAULT_MESSAGE } from '@/lib/invitation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DISPLAY_FONTS, displayFamily, type DisplayFont } from '@/lib/fonts'
+import { DISPLAY_FONTS, displayFamily, displayScale, type DisplayFont } from '@/lib/fonts'
 
 const TABS = ['hero', 'location', 'travel', 'stay', 'schedule', 'faq', 'theme'] as const
 type Tab = (typeof TABS)[number]
@@ -150,10 +150,23 @@ function ContentPage() {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="grid gap-2">
+                <Label>{t('Größe der Überschriften')}</Label>
+                <Select value={draft.displaySize || 'normal'} onValueChange={(v) => set('displaySize', v === 'normal' ? '' : (v as 'smaller' | 'small' | 'large'))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="smaller">{t('Kleiner')}</SelectItem>
+                    <SelectItem value="small">{t('Etwas kleiner')}</SelectItem>
+                    <SelectItem value="normal">{t('Normal')}</SelectItem>
+                    <SelectItem value="large">{t('Größer')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
               </div>
               <OpeningPreview
                 scene={current?.decoration}
                 font={displayFamily(draft.displayFont, current?.fonts.display ?? '')}
+                scale={displayScale(draft.displaySize)}
                 names={draft.names?.filter(Boolean).join(' & ') || event?.couple.map((c) => c.name).join(' & ') || event?.title || ''}
                 date={event?.date}
                 venue={draft.location?.name}

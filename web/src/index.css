@@ -74,6 +74,23 @@
   h1, h2, h3, h4 {
     @apply font-display;
   }
+  /* The heading size chosen in the design settings scales every text size
+     used by headings and display text. */
+  :where(h1, h2, h3, h4, .font-display) {
+    --text-xs: calc(0.75rem * var(--display-scale, 1));
+    --text-sm: calc(0.875rem * var(--display-scale, 1));
+    --text-base: calc(1rem * var(--display-scale, 1));
+    --text-lg: calc(1.125rem * var(--display-scale, 1));
+    --text-xl: calc(1.25rem * var(--display-scale, 1));
+    --text-2xl: calc(1.5rem * var(--display-scale, 1));
+    --text-3xl: calc(1.875rem * var(--display-scale, 1));
+    --text-4xl: calc(2.25rem * var(--display-scale, 1));
+    --text-5xl: calc(3rem * var(--display-scale, 1));
+    --text-6xl: calc(3.75rem * var(--display-scale, 1));
+    --text-7xl: calc(4.5rem * var(--display-scale, 1));
+    --text-8xl: calc(6rem * var(--display-scale, 1));
+    --text-9xl: calc(8rem * var(--display-scale, 1));
+  }
   /* Invitation: every screen (title, schedule, reply form) snaps into place.
      Not while someone is filling in the form: the keyboard and a growing form
      would make the page snap away from the field being typed in. */

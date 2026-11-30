@@ -184,6 +184,7 @@ func validContent() map[string]any {
 		"location":      map[string]any{"name": "Waldsee", "navigationUrl": "https://maps.example.com"},
 		"privacy":       "Nur wir sehen eure Angaben.",
 		"displayFont":   "playfair",
+		"displaySize":   "small",
 		"inviteWriting": "sweep",
 		"inviteMessage": " {anrede} kommt vorbei: {link} ",
 		"names":         []string{" Anna ", "Ben", ""},
@@ -368,6 +369,7 @@ func TestContentUpdate_Couple(t *testing.T) {
 			} `json:"introduction"`
 			Privacy       string `json:"privacy"`
 			DisplayFont   string `json:"displayFont"`
+			DisplaySize   string `json:"displaySize"`
 			InviteWriting string `json:"inviteWriting"`
 			InviteMessage string `json:"inviteMessage"`
 			Schedule      []struct {
@@ -401,6 +403,9 @@ func TestContentUpdate_Couple(t *testing.T) {
 	}
 	if body.Content.InviteWriting != "sweep" {
 		t.Fatalf("invite writing not persisted: %q", body.Content.InviteWriting)
+	}
+	if body.Content.DisplaySize != "small" {
+		t.Fatalf("display size not persisted: %q", body.Content.DisplaySize)
 	}
 	if body.Content.DisplayFont != "playfair" {
 		t.Fatalf("display font not persisted: %q", body.Content.DisplayFont)

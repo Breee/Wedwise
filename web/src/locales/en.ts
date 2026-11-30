@@ -764,4 +764,9 @@ export const en: Record<string, string> = {
   'Vorschau': 'Preview',
   'vegan': 'vegan',
   'vegetarisch': 'vegetarian',
+  'Größe der Überschriften': 'Heading size',
+  'Kleiner': 'Smaller',
+  'Etwas kleiner': 'A little smaller',
+  'Normal': 'Normal',
+  'Größer': 'Larger',
 }

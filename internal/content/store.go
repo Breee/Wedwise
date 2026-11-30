@@ -42,6 +42,7 @@ const (
 	keyTheme                = "theme"
 	keyPrivacy              = "privacy"
 	keyDisplayFont          = "theme.displayFont"
+	keyDisplaySize          = "theme.displaySize"
 	keyInviteWriting        = "invite.writing"
 	keyInviteMessage        = "invite.message"
 	maxInviteMessage        = 2000
@@ -82,6 +83,7 @@ func (s *Store) Get(ctx context.Context) (Content, error) {
 		Theme:         blocks[keyTheme],
 		Privacy:       blocks[keyPrivacy],
 		DisplayFont:   blocks[keyDisplayFont],
+		DisplaySize:   blocks[keyDisplaySize],
 		InviteWriting: blocks[keyInviteWriting],
 		InviteMessage: blocks[keyInviteMessage],
 		Date:          blocks[keyDate],
@@ -146,6 +148,7 @@ func (s *Store) Replace(ctx context.Context, updated Content) (Content, error) {
 		keyTheme:               normalized.Theme,
 		keyPrivacy:             normalized.Privacy,
 		keyDisplayFont:         normalized.DisplayFont,
+		keyDisplaySize:         normalized.DisplaySize,
 		keyInviteWriting:       normalized.InviteWriting,
 		keyInviteMessage:       normalized.InviteMessage,
 		keyNames:               encodeBlock(normalized.Names),
@@ -298,6 +301,11 @@ func normalize(input Content) (Content, error) {
 	case "", "playfair", "garamond", "fraunces", "lora":
 	default:
 		return Content{}, fmt.Errorf("%w: displayFont is not a known font", ErrValidation)
+	}
+	switch input.DisplaySize {
+	case "", "smaller", "small", "large":
+	default:
+		return Content{}, fmt.Errorf("%w: displaySize must be smaller, small or large", ErrValidation)
 	}
 	names := make([]string, 0, len(input.Names))
 	for _, name := range input.Names {

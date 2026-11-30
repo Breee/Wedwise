@@ -123,6 +123,7 @@ export interface Content {
   inviteWriting?: '' | 'letters' | 'sweep'
   inviteMessage?: string
   displayFont?: '' | 'playfair' | 'garamond' | 'fraunces' | 'lora'
+  displaySize?: '' | 'smaller' | 'small' | 'large'
   updatedAt?: string
 }
 
