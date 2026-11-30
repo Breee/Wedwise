@@ -50,7 +50,7 @@ function HomePage() {
   const hero = { ...event.hero, ...stripEmpty(content.hero) }
   const location = { ...event.venue, ...stripEmpty(content.location) }
   const coupleNames = event.couple.map((c) => c.name).filter(Boolean)
-  const names = coupleNames.join(' & ')
+  const names = coupleNames.join(' &\u00a0')
   const headline = names || hero.headline || event.title
   const tagline = names ? hero.headline : ''
   const schedule = [...(content.schedule ?? [])].sort((a, b) => a.order - b.order)
@@ -100,7 +100,7 @@ function HomePage() {
           {hero.eyebrow && (
             <p className="text-xs font-medium tracking-[0.35em] text-primary uppercase">{hero.eyebrow}</p>
           )}
-          <h1 className="mt-6 text-6xl leading-none font-medium tracking-tight text-primary md:text-8xl">{headline}</h1>
+          <h1 className="mt-6 text-6xl leading-[1.15] font-medium tracking-tight text-primary md:text-8xl">{headline}</h1>
           {tagline && <p className="mt-5 font-display text-3xl text-primary italic md:text-4xl">{tagline}</p>}
           {hero.subtitle && <p className="mt-6 text-lg text-muted-foreground md:text-xl">{hero.subtitle}</p>}
           {event.date && (

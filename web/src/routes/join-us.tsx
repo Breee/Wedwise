@@ -99,7 +99,7 @@ function JoinPage() {
         <Opening
           dear={dear}
           headline={!dear ? t('Es ist endlich so weit') : invited.guests.length === 1 ? t('wir haben etwas für dich') : t('wir haben etwas für euch')}
-          names={data?.event.couple?.map((c) => c.name).join(' & ') || data?.event.title}
+          names={data?.event.couple?.map((c) => c.name).join(' &\u00a0') || data?.event.title}
           date={data?.event.date}
           venue={data?.content.location?.name}
           writing={data?.content.inviteWriting || 'letters'}

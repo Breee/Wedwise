@@ -92,7 +92,7 @@ function GoldLine({ delay }: { delay: number }) {
 function Title({ guest, lit }: { guest?: string; lit?: boolean }) {
   const { data } = useQuery(publicContentQuery)
   const location = data?.content.location
-  const names = data?.event.couple?.map((c) => c.name).join(' & ') || data?.event.title
+  const names = data?.event.couple?.map((c) => c.name).join(' &\u00a0') || data?.event.title
   return (
     <div className="text-center [text-shadow:0_1px_3px_rgba(0,0,0,0.9),0_2px_22px_rgba(0,0,0,0.75)]">
       {guest && !lit && (

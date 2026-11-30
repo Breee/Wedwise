@@ -167,7 +167,7 @@ function ContentPage() {
                 scene={current?.decoration}
                 font={displayFamily(draft.displayFont, current?.fonts.display ?? '')}
                 scale={displayScale(draft.displaySize)}
-                names={draft.names?.filter(Boolean).join(' & ') || event?.couple.map((c) => c.name).join(' & ') || event?.title || ''}
+                names={draft.names?.filter(Boolean).join(' &\u00a0') || event?.couple.map((c) => c.name).join(' &\u00a0') || event?.title || ''}
                 date={event?.date}
                 venue={draft.location?.name}
                 writing={draft.inviteWriting || 'letters'}
