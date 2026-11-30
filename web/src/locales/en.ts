@@ -769,4 +769,7 @@ export const en: Record<string, string> = {
   'Etwas kleiner': 'A little smaller',
   'Normal': 'Normal',
   'Größer': 'Larger',
+  'Bringst du jemanden mit?': 'Bringing someone along?',
+  'Partnerin, Partner oder Begleitung? Bring sie oder ihn gern mit.': 'Partner or a plus-one? Feel free to bring them.',
+  'Begleitung hinzufügen': 'Add a plus-one',
 }

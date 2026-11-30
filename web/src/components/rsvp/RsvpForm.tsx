@@ -119,6 +119,8 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
   const known = Boolean(guests?.length && contactName.trim())
   // A link for one person speaks to that person alone.
   const solo = persons?.length === 1
+  // A single guest who has not added anyone yet is offered a plus-one.
+  const alone = solo && attendees.length === 1
   // Set while a page was opened from the summary; "Weiter" then leads back there.
   const [review, setReview] = useState(false)
   // Whether everyone eats everything, which skips the question per person.
@@ -446,8 +448,10 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
           <Card>
             <CardHeader>
               {Step({})}
-              <CardTitle>{t('Fehlt noch jemand?')}</CardTitle>
-              <CardDescription>{attendees.map((a) => a.name.trim()).filter(Boolean).join(', ')}</CardDescription>
+              <CardTitle>{alone ? t('Bringst du jemanden mit?') : t('Fehlt noch jemand?')}</CardTitle>
+              <CardDescription>
+                {alone ? t('Partnerin, Partner oder Begleitung? Bring sie oder ihn gern mit.') : attendees.map((a) => a.name.trim()).filter(Boolean).join(', ')}
+              </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-3">
               {attendees.length < MAX_ATTENDEES && (
@@ -462,7 +466,7 @@ export function RsvpForm({ initial, link, guests, persons, onDone }: FormProps) 
                     requestAnimationFrame(() => document.getElementById('late-name')?.focus())
                   }}
                 >
-                  <Plus className="size-4" /> {t('Person hinzufügen')}
+                  <Plus className="size-4" /> {alone ? t('Begleitung hinzufügen') : t('Person hinzufügen')}
                 </Button>
               )}
             </CardContent>
