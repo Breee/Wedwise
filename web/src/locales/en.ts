@@ -653,7 +653,7 @@ export const en: Record<string, string> = {
   '{name}: Kind, 1 Jahr': '{name}: child, 1 year',
   '{name}: Kind': '{name}: child',
   'Einladungsnachricht': 'Invitation message',
-  'Diesen Text kopiert ihr unter „Einladungslinks“ für jede Einladung. Platzhalter: {anrede} für „Liebe Anna und Ben,“, {namen}, {link} und {code}. Leer lassen für den Text in Grau.': 'You copy this text under “Invitation links” for each invitation. Placeholders: {anrede} for “Liebe Anna und Ben,”, {namen}, {link} and {code}. Leave empty for the text in grey.',
+  'Diesen Text kopiert ihr unter „Einladungslinks“ für jede Einladung. Platzhalter: {anrede} für „Liebe Anna und Ben,“, {namen}, {link} und {code}. Für eine oder mehrere Personen: {deine|eure}, {dich|euch}, {du|ihr}. Leer lassen für den Text in Grau.': 'You copy this text under “Invitation links” for each invitation. Placeholders: {anrede} for “Liebe Anna und Ben,”, {namen}, {link} and {code}. For one or several persons: {deine|eure}, {dich|euch}, {du|ihr}. Leave empty for the text in grey.',
   'Entfernt, wer nicht kommen kann.': 'Remove anyone who cannot come.',
   'Fehlt jemand?': 'Is someone missing?',
   'Essen alle alles, ohne Allergien oder Unverträglichkeiten?': 'Does everyone eat everything, with no allergies or intolerances?',

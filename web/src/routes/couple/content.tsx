@@ -233,7 +233,7 @@ function ContentPage() {
             <CardContent className="space-y-2">
               <Textarea rows={4} maxLength={2000} value={draft.inviteMessage ?? ''} placeholder={DEFAULT_MESSAGE} onChange={(e) => set('inviteMessage', e.target.value)} />
               <p className="text-xs text-muted-foreground">
-                {t('Diesen Text kopiert ihr unter „Einladungslinks“ für jede Einladung. Platzhalter: {anrede} für „Liebe Anna und Ben,“, {namen}, {link} und {code}. Leer lassen für den Text in Grau.')}
+                {t('Diesen Text kopiert ihr unter „Einladungslinks“ für jede Einladung. Platzhalter: {anrede} für „Liebe Anna und Ben,“, {namen}, {link} und {code}. Für eine oder mehrere Personen: {deine|eure}, {dich|euch}, {du|ihr}. Leer lassen für den Text in Grau.')}
               </p>
             </CardContent>
           </Card>

@@ -5,7 +5,7 @@ export const MAX_PERSONS = 10
 
 // Used until the couple writes their own text. It goes to the guests as it
 // is, so it is not translated.
-export const DEFAULT_MESSAGE = '{anrede} wir heiraten und möchten euch dabeihaben. Eure Einladung: {link}'
+export const DEFAULT_MESSAGE = '{anrede} wir heiraten und möchten {dich|euch} dabeihaben. {Deine|Eure} Einladung: {link}'
 
 export const codeUrl = (code: string) => `${window.location.origin}/join-us?code=${code}`
 
@@ -16,7 +16,12 @@ export function inviteMessage(template: string | undefined, link: InviteLink) {
     link: codeUrl(link.code),
     code: link.code,
   }
-  return (template?.trim() || DEFAULT_MESSAGE).replace(/\{(anrede|namen|link|code)\}/g, (_, key: string) => values[key]).trim()
+  const one = link.guests.length === 1
+  return (template?.trim() || DEFAULT_MESSAGE)
+    .replace(/\{(anrede|namen|link|code)\}/g, (_, key: string) => values[key])
+    // {deine|eure}: the first word for one person, the second for several.
+    .replace(/\{([^{}|]*)\|([^{}|]*)\}/g, (_, single: string, plural: string) => (one ? single : plural))
+    .trim()
 }
 
 // The note as typed, so allergies keep their capital letters.
