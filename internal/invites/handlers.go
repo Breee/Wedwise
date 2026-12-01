@@ -48,6 +48,8 @@ func (h *Handler) Routes() http.Handler {
 	r.Put("/{id}/name", h.setName)
 	r.Put("/{id}/active", h.setActive)
 	r.Put("/{id}/limit", h.setLimit)
+	r.Put("/{id}/user", h.setUser)
+	r.Get("/accounts", h.accounts)
 	r.Post("/{id}/regenerate", h.regenerate)
 	r.Delete("/{id}", h.delete)
 	return r
@@ -131,6 +133,30 @@ func (h *Handler) setLimit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	link, err := h.store.SetMaxResponses(r.Context(), id, req.MaxResponses)
+	h.respond(w, link, err)
+}
+
+func (h *Handler) accounts(w http.ResponseWriter, r *http.Request) {
+	accounts, err := h.store.Accounts(r.Context())
+	if err != nil {
+		httpx.Internal(w, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"accounts": accounts})
+}
+
+func (h *Handler) setUser(w http.ResponseWriter, r *http.Request) {
+	id, ok := parseID(w, r)
+	if !ok {
+		return
+	}
+	var req struct {
+		UserID int64 `json:"userId"`
+	}
+	if !httpx.DecodeJSON(w, r, &req) {
+		return
+	}
+	link, err := h.store.SetUser(r.Context(), id, req.UserID)
 	h.respond(w, link, err)
 }
 

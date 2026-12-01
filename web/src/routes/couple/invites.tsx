@@ -5,7 +5,7 @@ import { copyText, reportLinkCopy } from '@/lib/clipboard'
 import { t } from '@/lib/i18n'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { ClipboardList, Copy, Eye, EyeOff, Gauge, KeyRound, MessageSquareText, Plus, RefreshCw, Share2, Trash2, UserPlus, UserRound } from 'lucide-react'
+import { ClipboardList, Copy, Eye, EyeOff, Gauge, KeyRound, MessageSquareText, Plus, RefreshCw, Share2, Trash2, UserCheck, UserPlus, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/lib/api'
 import { inviteLinksQuery, publicContentQuery } from '@/lib/queries'
@@ -29,6 +29,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 
+type Account = { id: number; name: string }
+
 export const Route = createFileRoute('/couple/invites')({
   loader: ({ context }) => context.queryClient.ensureQueryData(inviteLinksQuery),
   component: InvitesPage,
@@ -43,6 +45,8 @@ function InvitesPage() {
   const [limitTarget, setLimitTarget] = useState<InviteLink | null>(null)
   const [nameTarget, setNameTarget] = useState<InviteLink | 'new' | null>(null)
   const [pasting, setPasting] = useState(false)
+  const [accountTarget, setAccountTarget] = useState<InviteLink | null>(null)
+  const staff = useQuery({ queryKey: ['invite-links', 'accounts'], queryFn: async () => (await api.get<{ accounts: Account[] }>('/invite-links/accounts')).accounts }).data ?? []
   const template = useQuery(publicContentQuery).data?.content.inviteMessage
   const [revealed, setRevealed] = useState<number | null>(null)
 
@@ -132,6 +136,9 @@ function InvitesPage() {
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     {guestNames(l.guests)}
                     {l.responses > 0 ? <Badge>{t('Antwort da')}</Badge> : <Badge variant="outline">{t('Offen')}</Badge>}
+                    {l.userId > 0 && (
+                      <Badge variant="secondary">{t('Konto: {name}', { name: staff.find((u) => u.id === l.userId)?.name ?? '…' })}</Badge>
+                    )}
                   </p>
                 )}
                 {l.token ? (
@@ -180,6 +187,12 @@ function InvitesPage() {
                     <UserRound className="size-4" />
                     <span className="text-xs sm:hidden">{t('Name')}</span>
                   </Button>
+                  {l.guests.length > 0 && staff.length > 0 && (
+                    <Button variant="ghost" size="icon" className="h-10 w-auto gap-1.5 px-2 sm:size-9 sm:px-0" title={t('Mit Konto verknüpfen')} onClick={() => setAccountTarget(l)}>
+                      <UserCheck className="size-4" />
+                      <span className="text-xs sm:hidden">{t('Konto')}</span>
+                    </Button>
+                  )}
                   <Button variant="ghost" size="icon" className="h-10 w-auto gap-1.5 px-2 sm:size-9 sm:px-0" title={l.hasPin ? t('PIN ändern') : t('PIN setzen')} onClick={() => setPinTarget(l)}>
                     <KeyRound className="size-4" />
                     <span className="text-xs sm:hidden">PIN</span>
@@ -215,6 +228,9 @@ function InvitesPage() {
         </TableBody>
       </Table>
       <PinDialog link={pinTarget} onClose={() => setPinTarget(null)} onSaved={refresh} />
+      {accountTarget && (
+        <AccountDialog key={accountTarget.id} link={accountTarget} staff={staff} onClose={() => setAccountTarget(null)} onSaved={refresh} />
+      )}
       {limitTarget && <LimitDialog key={limitTarget.id} link={limitTarget} onClose={() => setLimitTarget(null)} onSaved={refresh} />}
       {nameTarget && <NameDialog key={nameTarget === 'new' ? 0 : nameTarget.id} link={nameTarget === 'new' ? null : nameTarget} onClose={() => setNameTarget(null)} onSaved={refresh} />}
       {pasting && <PasteDialog links={links} onClose={() => setPasting(false)} onSaved={refresh} />}
@@ -593,6 +609,54 @@ function LimitDialog({ link, onClose, onSaved }: { link: InviteLink; onClose: ()
           <div className="space-y-2">
             <Label htmlFor="limit">{t('Höchstzahl an Antworten')}</Label>
             <Input id="limit" type="number" inputMode="numeric" min={0} max={10000} value={limit} onChange={(e) => setLimit(e.target.value)} autoFocus />
+          </div>
+          <DialogFooter>
+            <Button type="submit" disabled={save.isPending}>
+              {t('Speichern')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function AccountDialog({ link, staff, onClose, onSaved }: { link: InviteLink; staff: Account[]; onClose: () => void; onSaved: () => void }) {
+  const [user, setUser] = useState(String(link.userId))
+  const save = useMutation({
+    mutationFn: () => api.put(`/invite-links/${link.id}/user`, { userId: Number(user) }),
+    onSuccess: () => {
+      onSaved()
+      onClose()
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            save.mutate()
+          }}
+          className="space-y-4"
+        >
+          <DialogHeader>
+            <DialogTitle>{t('Mit Konto verknüpfen')}</DialogTitle>
+            <DialogDescription>
+              {t('Die Person mit diesem Konto findet die Einladung „{names}“ auf ihrer Übersicht und antwortet dort für alle darin.', { names: guestNames(link.guests) })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="account">{t('Konto')}</Label>
+            <select id="account" value={user} onChange={(e) => setUser(e.target.value)} className="h-11 w-full rounded-md border bg-transparent px-3 text-base md:h-9 md:text-sm">
+              <option value="0">{t('Keins')}</option>
+              {staff.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
           </div>
           <DialogFooter>
             <Button type="submit" disabled={save.isPending}>

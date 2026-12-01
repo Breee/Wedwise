@@ -780,4 +780,8 @@ export const en: Record<string, string> = {
   'Auch ihr habt eine Einladung. Tragt dort ein, wer kommt und was ihr esst.':
     'You have an invitation too. Fill in who is coming and what you eat.',
   'Eure Einladung öffnen': 'Open your invitation',
+  'Konto: {name}': 'Account: {name}',
+  'Mit Konto verknüpfen': 'Link to an account',
+  'Die Person mit diesem Konto findet die Einladung „{names}“ auf ihrer Übersicht und antwortet dort für alle darin.': 'The person with this account finds the invitation “{names}” on their dashboard and replies there for everyone in it.',
+  'Keins': 'None',
 }

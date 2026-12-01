@@ -75,6 +75,8 @@ type Link struct {
 	Responses  int    `json:"responses"`
 	// MaxResponses caps the responses the link accepts; 0 means unlimited.
 	MaxResponses int       `json:"maxResponses"`
+	// UserID is the staff account this invitation belongs to, 0 if none.
+	UserID int64 `json:"userId"`
 	CreatedAt    time.Time `json:"createdAt"`
 	UpdatedAt    time.Time `json:"updatedAt"`
 
@@ -97,7 +99,8 @@ func (s *Store) ProtectTokens(ctx context.Context) error {
 }
 
 const columns = `l.id, l.token_enc, l.code_enc, l.name_enc, l.salutation, l.pin_hash, l.active, l.max_responses, l.created_at, l.updated_at,
-	(SELECT COUNT(*) FROM responses r WHERE r.invite_link_id = l.id)`
+	(SELECT COUNT(*) FROM responses r WHERE r.invite_link_id = l.id),
+	COALESCE((SELECT u.id FROM users u WHERE u.invite_link_id = l.id LIMIT 1), 0)`
 
 // Create inserts a new active link without PIN.
 func (s *Store) Create(ctx context.Context) (Link, error) {
@@ -397,7 +400,7 @@ type scanner interface {
 func (s *Store) scan(row scanner) (Link, error) {
 	var l Link
 	var sealed, code, name string
-	err := row.Scan(&l.ID, &sealed, &code, &name, &l.Salutation, &l.pinHash, &l.Active, &l.MaxResponses, &l.CreatedAt, &l.UpdatedAt, &l.Responses)
+	err := row.Scan(&l.ID, &sealed, &code, &name, &l.Salutation, &l.pinHash, &l.Active, &l.MaxResponses, &l.CreatedAt, &l.UpdatedAt, &l.Responses, &l.UserID)
 	// Empty when the session secret changed: the link still works, but staff
 	// have to regenerate it to see the URL again.
 	l.Token = s.vault.OpenOrEmpty(sealed)
@@ -447,7 +450,8 @@ func generateToken() (string, error) {
 // first call.
 func (s *Store) OwnLink(ctx context.Context, userID int64, name string) (Link, error) {
 	var id sql.NullInt64
-	if err := s.db.QueryRowContext(ctx, "SELECT invite_link_id FROM users WHERE id = ?", userID).Scan(&id); err != nil {
+	var role string
+	if err := s.db.QueryRowContext(ctx, "SELECT invite_link_id, role FROM users WHERE id = ?", userID).Scan(&id, &role); err != nil {
 		return Link{}, err
 	}
 	if id.Valid {
@@ -456,7 +460,7 @@ func (s *Store) OwnLink(ctx context.Context, userID int64, name string) (Link, e
 			return link, err
 		}
 	}
-	link, err := s.CreateFor(ctx, []Person{{Name: name}}, "")
+	link, err := s.CreateFor(ctx, []Person{{Name: name, PlusOne: role == "witness"}}, "")
 	if err != nil {
 		return Link{}, err
 	}
@@ -464,6 +468,59 @@ func (s *Store) OwnLink(ctx context.Context, userID int64, name string) (Link, e
 		return Link{}, err
 	}
 	return link, nil
+}
+
+// Account is a couple or witness account an invitation can belong to.
+type Account struct {
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
+}
+
+// Accounts lists the couple and witness accounts.
+func (s *Store) Accounts(ctx context.Context) ([]Account, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT id, COALESCE(NULLIF(display_name, ''), username) FROM users WHERE role IN ('couple', 'witness') ORDER BY id")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	accounts := []Account{}
+	for rows.Next() {
+		var a Account
+		if err := rows.Scan(&a.ID, &a.Name); err != nil {
+			return nil, err
+		}
+		accounts = append(accounts, a)
+	}
+	return accounts, rows.Err()
+}
+
+// SetUser makes the invitation the one of a staff account (userID 0: of
+// nobody). Each account has one invitation, each invitation one account.
+func (s *Store) SetUser(ctx context.Context, id, userID int64) (Link, error) {
+	if _, err := s.GetByID(ctx, id); err != nil {
+		return Link{}, err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return Link{}, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, "UPDATE users SET invite_link_id = NULL WHERE invite_link_id = ?", id); err != nil {
+		return Link{}, err
+	}
+	if userID != 0 {
+		res, err := tx.ExecContext(ctx, "UPDATE users SET invite_link_id = ? WHERE id = ? AND role IN ('couple', 'witness')", id, userID)
+		if err != nil {
+			return Link{}, err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return Link{}, fmt.Errorf("%w: unknown couple or witness account", ErrValidation)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return Link{}, err
+	}
+	return s.GetByID(ctx, id)
 }
 
 // LinkOf returns the invitation made for a staff account, if any.
