@@ -200,7 +200,6 @@ function ContentPage() {
           <Card>
             <CardHeader>
               <CardTitle>{t('Kopfbereich')}</CardTitle>
-              <p className="text-sm text-muted-foreground">{t('Leere Felder übernehmen die Werte aus der Konfiguration.')}</p>
             </CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <Field label={t('Kleine Überschrift')} placeholder={configured?.eyebrow} value={draft.hero.eyebrow} onChange={(v) => set('hero', { ...draft.hero, eyebrow: v })} />

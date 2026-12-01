@@ -328,7 +328,6 @@ export const en: Record<string, string> = {
   'Design': 'Design',
   'Thema': 'Theme',
   'Kopfbereich': 'Header',
-  'Leere Felder übernehmen die Werte aus der Konfiguration.': 'Empty fields use the values from the configuration.',
   'Kleine Überschrift': 'Small heading',
   'Überschrift': 'Heading',
   'Untertitel': 'Subtitle',
