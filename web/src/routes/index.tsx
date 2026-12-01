@@ -47,7 +47,10 @@ function HomePage() {
   const { data } = useSuspenseQuery(publicContentQuery)
   const { data: messages = [] } = useQuery(messagesQuery)
   const { event, content } = data
-  const hero = { ...event.hero, ...stripEmpty(content.hero) }
+  // Once the texts were saved in the editor, an emptied field stays empty
+  // instead of falling back to the configuration.
+  const saved = Boolean(content.updatedAt && !content.updatedAt.startsWith('0001'))
+  const hero = saved ? content.hero : { ...event.hero, ...stripEmpty(content.hero) }
   const location = { ...event.venue, ...stripEmpty(content.location) }
   const coupleNames = event.couple.map((c) => c.name).filter(Boolean)
   const names = coupleNames.join(' &\u00a0')
