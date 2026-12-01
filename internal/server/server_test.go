@@ -1583,8 +1583,16 @@ func TestUserSetupLink(t *testing.T) {
 	if res := app.do(http.MethodGet, "/api/auth/me", nil, res.Cookies()[0]); res.StatusCode != http.StatusOK {
 		t.Fatalf("signed in after setup: got %d, want 200", res.StatusCode)
 	}
-	if _, status := app.login("neu", "MyOwnSecret123"); status != http.StatusOK {
+	session, status := app.login("neu", "MyOwnSecret123")
+	if status != http.StatusOK {
 		t.Fatalf("login after setup: got %d", status)
+	}
+	var own struct{ Code string }
+	res = app.do(http.MethodGet, "/api/account/invitation", nil, session)
+	json.NewDecoder(res.Body).Decode(&own)
+	res.Body.Close()
+	if len(own.Code) != 6 {
+		t.Fatalf("own invitation after setup: %+v", own)
 	}
 	if res := app.do(http.MethodPost, "/api/setup/"+token, map[string]any{"password": "AnotherSecret123"}, nil); res.StatusCode != http.StatusNotFound {
 		t.Fatalf("token reuse: got %d, want 404", res.StatusCode)

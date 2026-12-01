@@ -24,11 +24,13 @@ const CodeSignInAgain = "sign_in_again"
 const CodeLastAdmin = "last_admin"
 
 type Handler struct {
-	onDelete func(ctx context.Context, userID int64) error
-	store    *Store
-	auth     *auth.Service
-	baseURL  string
-	passkeys Passkeys
+	onSetup    func(ctx context.Context, userID int64, name string) error
+	invitation func(ctx context.Context, userID int64) (string, error)
+	onDelete   func(ctx context.Context, userID int64) error
+	store      *Store
+	auth       *auth.Service
+	baseURL    string
+	passkeys   Passkeys
 }
 
 // NewHandler creates a user handler.
@@ -242,6 +244,14 @@ func (h *Handler) setupDone(w http.ResponseWriter, r *http.Request, userID int64
 		}
 		signIn = !enabled
 	}
+	if h.onSetup != nil {
+		if user, err := h.store.GetByID(r.Context(), userID); err == nil && (user.Role == "couple" || user.Role == "witness") {
+			if err := h.onSetup(r.Context(), userID, user.DisplayName); err != nil {
+				httpx.Internal(w, err)
+				return
+			}
+		}
+	}
 	if signIn {
 		if err := h.auth.StartSession(w, r, userID); err != nil {
 			httpx.Internal(w, err)
@@ -349,6 +359,7 @@ const CodeInvalidPassword = "invalid_password"
 // AccountRoutes are open to every signed-in user and only ever touch their own account.
 func (h *Handler) AccountRoutes(middlewares ...func(http.Handler) http.Handler) http.Handler {
 	r := chi.NewRouter()
+	r.With(middlewares...).Get("/invitation", h.ownInvitation)
 	r.With(middlewares...).Put("/password", h.changeOwnPassword)
 	r.With(middlewares...).Delete("/", h.deleteOwnAccount)
 	return r
@@ -487,4 +498,34 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		response = append(response, toResponse(user))
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"users": response})
+}
+
+// OnSetup runs when a couple or witness account finishes its setup link.
+func (h *Handler) OnSetup(fn func(ctx context.Context, userID int64, name string) error) {
+	h.onSetup = fn
+}
+
+// Invitation tells the code of the account's own invitation, "" if none.
+func (h *Handler) Invitation(fn func(ctx context.Context, userID int64) (string, error)) {
+	h.invitation = fn
+}
+
+func (h *Handler) ownInvitation(w http.ResponseWriter, r *http.Request) {
+	identity, _ := auth.IdentityFrom(r.Context())
+	code := ""
+	// Accounts set up before invitations existed get theirs now.
+	if user, err := h.store.GetByID(r.Context(), identity.ID); err == nil && h.onSetup != nil && (user.Role == "couple" || user.Role == "witness") {
+		if err := h.onSetup(r.Context(), identity.ID, user.DisplayName); err != nil {
+			httpx.Internal(w, err)
+			return
+		}
+	}
+	if h.invitation != nil {
+		var err error
+		if code, err = h.invitation(r.Context(), identity.ID); err != nil {
+			httpx.Internal(w, err)
+			return
+		}
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"code": code})
 }

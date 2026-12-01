@@ -777,4 +777,7 @@ export const en: Record<string, string> = {
   'Gäste dürfen Personen hinzufügen': 'Guests may add persons',
   'Nur mit +1 in der Gästeliste': 'Only with +1 in the guest list',
   'So schreibt ihr die Liste': 'How to write the list',
+  'Auch ihr habt eine Einladung. Tragt dort ein, wer kommt und was ihr esst.':
+    'You have an invitation too. Fill in who is coming and what you eat.',
+  'Eure Einladung öffnen': 'Open your invitation',
 }

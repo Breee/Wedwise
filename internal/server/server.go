@@ -4,6 +4,7 @@ package server
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -143,6 +144,17 @@ func New(cfg configuration.Config, db *sql.DB) (*Server, error) {
 	}
 	rsvpHandler.SetPasskeys(guestPasskeys)
 	userHandler.OnDelete(rsvpStore.DeleteByUser)
+	userHandler.OnSetup(func(ctx context.Context, userID int64, name string) error {
+		_, err := inviteStore.OwnLink(ctx, userID, name)
+		return err
+	})
+	userHandler.Invitation(func(ctx context.Context, userID int64) (string, error) {
+		link, err := inviteStore.LinkOf(ctx, userID)
+		if errors.Is(err, invites.ErrNotFound) {
+			return "", nil
+		}
+		return link.Code, err
+	})
 	rsvpHandler.SetGuests(func(ctx context.Context, name string) (int64, error) {
 		handle, err := rsvp.GenerateToken()
 		if err != nil {

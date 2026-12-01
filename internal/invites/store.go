@@ -442,3 +442,38 @@ func generateToken() (string, error) {
 	}
 	return base64.RawURLEncoding.EncodeToString(buf), nil
 }
+
+// OwnLink returns the invitation made for a staff account, creating it on the
+// first call.
+func (s *Store) OwnLink(ctx context.Context, userID int64, name string) (Link, error) {
+	var id sql.NullInt64
+	if err := s.db.QueryRowContext(ctx, "SELECT invite_link_id FROM users WHERE id = ?", userID).Scan(&id); err != nil {
+		return Link{}, err
+	}
+	if id.Valid {
+		link, err := s.GetByID(ctx, id.Int64)
+		if !errors.Is(err, ErrNotFound) {
+			return link, err
+		}
+	}
+	link, err := s.CreateFor(ctx, []Person{{Name: name}}, "")
+	if err != nil {
+		return Link{}, err
+	}
+	if _, err := s.db.ExecContext(ctx, "UPDATE users SET invite_link_id = ? WHERE id = ?", link.ID, userID); err != nil {
+		return Link{}, err
+	}
+	return link, nil
+}
+
+// LinkOf returns the invitation made for a staff account, if any.
+func (s *Store) LinkOf(ctx context.Context, userID int64) (Link, error) {
+	var id sql.NullInt64
+	if err := s.db.QueryRowContext(ctx, "SELECT invite_link_id FROM users WHERE id = ?", userID).Scan(&id); err != nil {
+		return Link{}, err
+	}
+	if !id.Valid {
+		return Link{}, ErrNotFound
+	}
+	return s.GetByID(ctx, id.Int64)
+}

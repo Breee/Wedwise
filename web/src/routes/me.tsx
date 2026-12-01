@@ -118,6 +118,11 @@ const Empty = () => <p className="text-sm text-muted-foreground">{t('Keine Angab
 
 function Mine({ title }: { title: boolean }) {
   const own = useQuery(myResponseQuery)
+  const invitation = useQuery({
+    queryKey: ['account', 'invitation'],
+    queryFn: () => api.get<{ code: string }>('/account/invitation'),
+    retry: false,
+  })
   const response = own.data
   const guests = response?.attendees.length ?? 0
   return (
@@ -137,6 +142,13 @@ function Mine({ title }: { title: boolean }) {
               </p>
               <Button asChild className="w-full sm:w-auto">
                 <Link to="/rsvp">{t('Antwort ansehen oder ändern')}</Link>
+              </Button>
+            </>
+          ) : invitation.data?.code ? (
+            <>
+              <p className="text-muted-foreground">{t('Auch ihr habt eine Einladung. Tragt dort ein, wer kommt und was ihr esst.')}</p>
+              <Button asChild className="w-full sm:w-auto">
+                <a href={`/join-us?code=${invitation.data.code}`}>{t('Eure Einladung öffnen')}</a>
               </Button>
             </>
           ) : (
