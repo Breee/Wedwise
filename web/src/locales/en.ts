@@ -784,4 +784,10 @@ export const en: Record<string, string> = {
   'Mit Konto verknüpfen': 'Link to an account',
   'Die Person mit diesem Konto findet die Einladung „{names}“ auf ihrer Übersicht und antwortet dort für alle darin.': 'The person with this account finds the invitation “{names}” on their dashboard and replies there for everyone in it.',
   'Keins': 'None',
+  'Versenden': 'Send',
+  'Zur Liste': 'Back to list',
+  '{n} von {count} verschickt': '{n} of {count} sent',
+  'Gesendet': 'Sent',
+  'Alle Einladungen sind verschickt.': 'All invitations are sent.',
+  'Rückgängig': 'Undo',
 }

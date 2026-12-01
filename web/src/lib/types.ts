@@ -252,6 +252,7 @@ export interface InviteLink {
   responses: number
   maxResponses: number
   userId: number
+  sentAt: string | null
   createdAt: string
   updatedAt: string
 }

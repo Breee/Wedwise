@@ -77,6 +77,8 @@ type Link struct {
 	MaxResponses int       `json:"maxResponses"`
 	// UserID is the staff account this invitation belongs to, 0 if none.
 	UserID int64 `json:"userId"`
+	// SentAt is when the couple marked the invitation message as sent.
+	SentAt *time.Time `json:"sentAt"`
 	CreatedAt    time.Time `json:"createdAt"`
 	UpdatedAt    time.Time `json:"updatedAt"`
 
@@ -98,7 +100,7 @@ func (s *Store) ProtectTokens(ctx context.Context) error {
 	return tokens.Protect(ctx, s.db, s.vault, "invite_links", "token_hash", "token_enc")
 }
 
-const columns = `l.id, l.token_enc, l.code_enc, l.name_enc, l.salutation, l.pin_hash, l.active, l.max_responses, l.created_at, l.updated_at,
+const columns = `l.id, l.token_enc, l.code_enc, l.name_enc, l.salutation, l.pin_hash, l.active, l.max_responses, l.created_at, l.updated_at, l.sent_at,
 	(SELECT COUNT(*) FROM responses r WHERE r.invite_link_id = l.id),
 	COALESCE((SELECT u.id FROM users u WHERE u.invite_link_id = l.id LIMIT 1), 0)`
 
@@ -400,7 +402,7 @@ type scanner interface {
 func (s *Store) scan(row scanner) (Link, error) {
 	var l Link
 	var sealed, code, name string
-	err := row.Scan(&l.ID, &sealed, &code, &name, &l.Salutation, &l.pinHash, &l.Active, &l.MaxResponses, &l.CreatedAt, &l.UpdatedAt, &l.Responses, &l.UserID)
+	err := row.Scan(&l.ID, &sealed, &code, &name, &l.Salutation, &l.pinHash, &l.Active, &l.MaxResponses, &l.CreatedAt, &l.UpdatedAt, &l.SentAt, &l.Responses, &l.UserID)
 	// Empty when the session secret changed: the link still works, but staff
 	// have to regenerate it to see the URL again.
 	l.Token = s.vault.OpenOrEmpty(sealed)
@@ -492,6 +494,16 @@ func (s *Store) Accounts(ctx context.Context) ([]Account, error) {
 		accounts = append(accounts, a)
 	}
 	return accounts, rows.Err()
+}
+
+// SetSent marks the invitation message as sent, or as not sent yet.
+func (s *Store) SetSent(ctx context.Context, id int64, sent bool) (Link, error) {
+	var at *time.Time
+	if sent {
+		now := time.Now().UTC()
+		at = &now
+	}
+	return s.update(ctx, id, "sent_at = ?", at)
 }
 
 // SetUser makes the invitation the one of a staff account (userID 0: of

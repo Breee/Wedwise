@@ -5,7 +5,7 @@ import { copyText, reportLinkCopy } from '@/lib/clipboard'
 import { t } from '@/lib/i18n'
 import { createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { ClipboardList, Copy, Eye, EyeOff, Gauge, KeyRound, MessageSquareText, Plus, RefreshCw, Share2, Trash2, UserCheck, UserPlus, UserRound } from 'lucide-react'
+import { ClipboardList, Copy, Eye, EyeOff, Gauge, KeyRound, MessageSquareText, Plus, Check, RefreshCw, Send, Share2, Undo2, Trash2, UserCheck, UserPlus, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, errorMessage } from '@/lib/api'
 import { inviteLinksQuery, publicContentQuery } from '@/lib/queries'
@@ -49,6 +49,7 @@ function InvitesPage() {
   const staff = useQuery({ queryKey: ['invite-links', 'accounts'], queryFn: async () => (await api.get<{ accounts: Account[] }>('/invite-links/accounts')).accounts }).data ?? []
   const template = useQuery(publicContentQuery).data?.content.inviteMessage
   const [revealed, setRevealed] = useState<number | null>(null)
+  const [sending, setSending] = useState(false)
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: inviteLinksQuery.queryKey })
   const onError = (e: unknown) => toast.error(errorMessage(e))
@@ -98,6 +99,9 @@ function InvitesPage() {
         description={t('Eine Einladung für bestimmte Personen, oder ein offener Link für alle – optional mit PIN.')}
         action={
           <div className="flex flex-wrap gap-2">
+            <Button variant={sending ? 'default' : 'outline'} onClick={() => setSending((v) => !v)}>
+              <Send className="size-4" /> {sending ? t('Zur Liste') : t('Versenden')}
+            </Button>
             <Button onClick={() => setNameTarget('new')}>
               <UserPlus className="size-4" /> {t('Einladung hinzufügen')}
             </Button>
@@ -110,6 +114,9 @@ function InvitesPage() {
           </div>
         }
       />
+      {sending ? (
+        <Sending links={links} template={template} onChange={refresh} />
+      ) : (
       <Table className="block sm:table">
         <TableHeader className="hidden sm:table-header-group">
           <TableRow>
@@ -227,6 +234,7 @@ function InvitesPage() {
           ))}
         </TableBody>
       </Table>
+      )}
       <PinDialog link={pinTarget} onClose={() => setPinTarget(null)} onSaved={refresh} />
       {accountTarget && (
         <AccountDialog key={accountTarget.id} link={accountTarget} staff={staff} onClose={() => setAccountTarget(null)} onSaved={refresh} />
@@ -239,6 +247,66 @@ function InvitesPage() {
 }
 
 const blank = (): InvitePerson => ({ name: '', isChild: false, age: 0 })
+
+// Invitations to send one by one: copy the message, send it, confirm.
+function Sending({ links, template, onChange }: { links: InviteLink[]; template?: string; onChange: () => void }) {
+  const [copied, setCopied] = useState<number | null>(null)
+  const mark = useMutation({
+    mutationFn: ({ id, sent }: { id: number; sent: boolean }) => api.put(`/invite-links/${id}/sent`, { sent }),
+    onSuccess: () => {
+      setCopied(null)
+      onChange()
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  })
+  const all = listed(links)
+  const open = all.filter((l) => !l.sentAt)
+  const done = all.filter((l) => l.sentAt)
+  const copy = (l: InviteLink) => {
+    reportLinkCopy('invite-link', l.id)
+    copyText(inviteMessage(template, l), t('Nachricht kopiert.'))
+    setCopied(l.id)
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">
+        {t('{n} von {count} verschickt', { n: String(done.length), count: String(all.length) })}
+      </p>
+      <ul className="space-y-3">
+        {open.map((l) => (
+          <li key={l.id} className="space-y-3 rounded-lg border p-4">
+            <p className="font-medium">{guestNames(l.guests)}</p>
+            <p className="text-sm whitespace-pre-wrap text-muted-foreground">{inviteMessage(template, l)}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant={copied === l.id ? 'outline' : 'default'} onClick={() => copy(l)}>
+                <Copy className="size-4" /> {t('Kopieren')}
+              </Button>
+              {copied === l.id && (
+                <Button onClick={() => mark.mutate({ id: l.id, sent: true })} disabled={mark.isPending}>
+                  <Check className="size-4" /> {t('Gesendet')}
+                </Button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {open.length === 0 && <p className="py-6 text-center text-muted-foreground">{t('Alle Einladungen sind verschickt.')}</p>}
+      {done.length > 0 && (
+        <ul className="divide-y rounded-lg border">
+          {done.map((l) => (
+            <li key={l.id} className="flex min-h-12 items-center gap-3 px-4 text-muted-foreground">
+              <Check className="size-4 shrink-0 text-primary" />
+              <span className="min-w-0 flex-1 truncate line-through">{guestNames(l.guests)}</span>
+              <Button variant="ghost" size="sm" onClick={() => mark.mutate({ id: l.id, sent: false })} disabled={mark.isPending}>
+                <Undo2 className="size-4" /> {t('Rückgängig')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 function NameDialog({ link, onClose, onSaved }: { link: InviteLink | null; onClose: () => void; onSaved: () => void }) {
   const [persons, setPersons] = useState<InvitePerson[]>(link?.persons.length ? link.persons : [blank()])
