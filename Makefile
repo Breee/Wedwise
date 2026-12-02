@@ -75,7 +75,7 @@ $(CERTS)/server.crt:
 
 https: $(CERTS)/server.crt
 	$(MAKE) up BASE_URL=https://$(HTTPS_HOST) TRUST_PROXY_HEADERS=true
-	BASE_URL=https://$(HTTPS_HOST) TRUST_PROXY_HEADERS=true docker compose --profile https up -d
+	BASE_URL=https://$(HTTPS_HOST) TRUST_PROXY_HEADERS=true docker compose up -d
 	@if [ -f $(CERTS)/mdns.pid ]; then kill `cat $(CERTS)/mdns.pid` 2>/dev/null || true; fi
 	@nohup avahi-publish -a -R $(HTTPS_HOST) $(LAN_IP) >/dev/null 2>&1 & echo $$! > $(CERTS)/mdns.pid
 	@echo "Wedwise: https://$(HTTPS_HOST) ($(LAN_IP)) — install $(CERTS)/ca.crt on each phone first"
