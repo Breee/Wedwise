@@ -251,7 +251,7 @@ export interface InviteLink {
   active: boolean
   responses: number
   maxResponses: number
-  userId: number
+  userIds: number[]
   sentAt: string | null
   createdAt: string
   updatedAt: string

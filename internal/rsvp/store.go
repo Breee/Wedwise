@@ -327,12 +327,13 @@ func (s *Store) GetByID(ctx context.Context, id int64) (Response, error) {
 
 // GetByUser returns the response that belongs to a staff account.
 func (s *Store) GetByUser(ctx context.Context, userID int64) (Response, error) {
-	return s.queryOne(ctx, "SELECT "+responseColumns+" FROM responses WHERE user_id = ?", userID)
+	return s.queryOne(ctx, "SELECT "+responseColumns+` FROM responses WHERE user_id = ?
+		OR invite_link_id = (SELECT invite_link_id FROM users WHERE id = ?) ORDER BY user_id = ? DESC, id LIMIT 1`, userID, userID, userID)
 }
 
 // DeleteByUser removes the response that belongs to an account, if any.
 func (s *Store) DeleteByUser(ctx context.Context, userID int64) error {
-	response, err := s.GetByUser(ctx, userID)
+	response, err := s.queryOne(ctx, "SELECT "+responseColumns+" FROM responses WHERE user_id = ?", userID)
 	if errors.Is(err, ErrNotFound) {
 		return nil
 	}

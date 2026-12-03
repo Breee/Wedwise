@@ -781,8 +781,8 @@ export const en: Record<string, string> = {
   'Eure Einladung öffnen': 'Open your invitation',
   'Konto: {name}': 'Account: {name}',
   'Mit Konto verknüpfen': 'Link to an account',
-  'Die Person mit diesem Konto findet die Einladung „{names}“ auf ihrer Übersicht und antwortet dort für alle darin.': 'The person with this account finds the invitation “{names}” on their dashboard and replies there for everyone in it.',
-  'Keins': 'None',
+  'Wer hier angehakt ist, findet die Einladung „{names}“ auf der eigenen Übersicht und sieht und ändert dieselbe Antwort.':
+    'Everyone ticked here finds the invitation “{names}” on their own overview and sees and changes the same reply.',
   'Versenden': 'Send',
   'Zur Liste': 'Back to list',
   '{n} von {count} verschickt': '{n} of {count} sent',

@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strconv"
 	"strings"
 	"time"
 
@@ -75,8 +76,8 @@ type Link struct {
 	Responses  int    `json:"responses"`
 	// MaxResponses caps the responses the link accepts; 0 means unlimited.
 	MaxResponses int       `json:"maxResponses"`
-	// UserID is the staff account this invitation belongs to, 0 if none.
-	UserID int64 `json:"userId"`
+	// UserIDs are the staff accounts this invitation belongs to.
+	UserIDs []int64 `json:"userIds"`
 	// SentAt is when the couple marked the invitation message as sent.
 	SentAt *time.Time `json:"sentAt"`
 	CreatedAt    time.Time `json:"createdAt"`
@@ -102,7 +103,7 @@ func (s *Store) ProtectTokens(ctx context.Context) error {
 
 const columns = `l.id, l.token_enc, l.code_enc, l.name_enc, l.salutation, l.pin_hash, l.active, l.max_responses, l.created_at, l.updated_at, l.sent_at,
 	(SELECT COUNT(*) FROM responses r WHERE r.invite_link_id = l.id),
-	COALESCE((SELECT u.id FROM users u WHERE u.invite_link_id = l.id LIMIT 1), 0)`
+	COALESCE((SELECT GROUP_CONCAT(u.id) FROM users u WHERE u.invite_link_id = l.id), '')`
 
 // Create inserts a new active link without PIN.
 func (s *Store) Create(ctx context.Context) (Link, error) {
@@ -402,7 +403,8 @@ type scanner interface {
 func (s *Store) scan(row scanner) (Link, error) {
 	var l Link
 	var sealed, code, name string
-	err := row.Scan(&l.ID, &sealed, &code, &name, &l.Salutation, &l.pinHash, &l.Active, &l.MaxResponses, &l.CreatedAt, &l.UpdatedAt, &l.SentAt, &l.Responses, &l.UserID)
+	var users string
+	err := row.Scan(&l.ID, &sealed, &code, &name, &l.Salutation, &l.pinHash, &l.Active, &l.MaxResponses, &l.CreatedAt, &l.UpdatedAt, &l.SentAt, &l.Responses, &users)
 	// Empty when the session secret changed: the link still works, but staff
 	// have to regenerate it to see the URL again.
 	l.Token = s.vault.OpenOrEmpty(sealed)
@@ -415,6 +417,12 @@ func (s *Store) scan(row scanner) (Link, error) {
 	} else if names != "" {
 		for _, n := range strings.Split(names, "\n") {
 			l.Persons = append(l.Persons, Person{Name: n})
+		}
+	}
+	l.UserIDs = []int64{}
+	for _, part := range strings.Split(users, ",") {
+		if n, err := strconv.ParseInt(part, 10, 64); err == nil {
+			l.UserIDs = append(l.UserIDs, n)
 		}
 	}
 	for _, p := range l.Persons {
@@ -506,9 +514,9 @@ func (s *Store) SetSent(ctx context.Context, id int64, sent bool) (Link, error) 
 	return s.update(ctx, id, "sent_at = ?", at)
 }
 
-// SetUser makes the invitation the one of a staff account (userID 0: of
-// nobody). Each account has one invitation, each invitation one account.
-func (s *Store) SetUser(ctx context.Context, id, userID int64) (Link, error) {
+// SetUsers makes the invitation the one of the given staff accounts, for
+// example both partners of a couple. Each account has one invitation.
+func (s *Store) SetUsers(ctx context.Context, id int64, userIDs []int64) (Link, error) {
 	if _, err := s.GetByID(ctx, id); err != nil {
 		return Link{}, err
 	}
@@ -520,7 +528,7 @@ func (s *Store) SetUser(ctx context.Context, id, userID int64) (Link, error) {
 	if _, err := tx.ExecContext(ctx, "UPDATE users SET invite_link_id = NULL WHERE invite_link_id = ?", id); err != nil {
 		return Link{}, err
 	}
-	if userID != 0 {
+	for _, userID := range userIDs {
 		res, err := tx.ExecContext(ctx, "UPDATE users SET invite_link_id = ? WHERE id = ? AND role IN ('couple', 'witness')", id, userID)
 		if err != nil {
 			return Link{}, err

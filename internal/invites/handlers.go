@@ -167,12 +167,12 @@ func (h *Handler) setUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		UserID int64 `json:"userId"`
+		UserIDs []int64 `json:"userIds"`
 	}
 	if !httpx.DecodeJSON(w, r, &req) {
 		return
 	}
-	link, err := h.store.SetUser(r.Context(), id, req.UserID)
+	link, err := h.store.SetUsers(r.Context(), id, req.UserIDs)
 	h.respond(w, link, err)
 }
 

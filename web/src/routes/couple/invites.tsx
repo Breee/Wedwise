@@ -143,8 +143,10 @@ function InvitesPage() {
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     {guestNames(l.guests)}
                     {l.responses > 0 ? <Badge>{t('Antwort da')}</Badge> : <Badge variant="outline">{t('Offen')}</Badge>}
-                    {l.userId > 0 && (
-                      <Badge variant="secondary">{t('Konto: {name}', { name: staff.find((u) => u.id === l.userId)?.name ?? '…' })}</Badge>
+                    {l.userIds.length > 0 && (
+                      <Badge variant="secondary">
+                        {t('Konto: {name}', { name: l.userIds.map((id) => staff.find((u) => u.id === id)?.name ?? '?').join(', ') })}
+                      </Badge>
                     )}
                   </p>
                 )}
@@ -690,9 +692,9 @@ function LimitDialog({ link, onClose, onSaved }: { link: InviteLink; onClose: ()
 }
 
 function AccountDialog({ link, staff, onClose, onSaved }: { link: InviteLink; staff: Account[]; onClose: () => void; onSaved: () => void }) {
-  const [user, setUser] = useState(String(link.userId))
+  const [users, setUsers] = useState<number[]>(link.userIds)
   const save = useMutation({
-    mutationFn: () => api.put(`/invite-links/${link.id}/user`, { userId: Number(user) }),
+    mutationFn: () => api.put(`/invite-links/${link.id}/user`, { userIds: users }),
     onSuccess: () => {
       onSaved()
       onClose()
@@ -712,20 +714,21 @@ function AccountDialog({ link, staff, onClose, onSaved }: { link: InviteLink; st
           <DialogHeader>
             <DialogTitle>{t('Mit Konto verknüpfen')}</DialogTitle>
             <DialogDescription>
-              {t('Die Person mit diesem Konto findet die Einladung „{names}“ auf ihrer Übersicht und antwortet dort für alle darin.', { names: guestNames(link.guests) })}
+              {t('Wer hier angehakt ist, findet die Einladung „{names}“ auf der eigenen Übersicht und sieht und ändert dieselbe Antwort.', { names: guestNames(link.guests) })}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <Label htmlFor="account">{t('Konto')}</Label>
-            <select id="account" value={user} onChange={(e) => setUser(e.target.value)} className="h-11 w-full rounded-md border bg-transparent px-3 text-base md:h-9 md:text-sm">
-              <option value="0">{t('Keins')}</option>
-              {staff.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <fieldset className="space-y-1">
+            <legend className="sr-only">{t('Konto')}</legend>
+            {staff.map((u) => (
+              <Label key={u.id} className="flex min-h-11 items-center gap-3 font-normal md:min-h-8">
+                <Checkbox
+                  checked={users.includes(u.id)}
+                  onCheckedChange={(on) => setUsers((l) => (on ? [...l, u.id] : l.filter((x) => x !== u.id)))}
+                />
+                {u.name}
+              </Label>
+            ))}
+          </fieldset>
           <DialogFooter>
             <Button type="submit" disabled={save.isPending}>
               {t('Speichern')}
