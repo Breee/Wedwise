@@ -27,6 +27,13 @@ services:
     networks:
       - default
       - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.wedwise.rule=Host(`wedding.local`)"
+      - "traefik.http.routers.wedwise.entrypoints=websecure"
+      - "traefik.http.routers.wedwise.tls=true"
+      - "traefik.http.services.wedwise.loadbalancer.server.port=8080"
 
 volumes:
   wedwise-data:
