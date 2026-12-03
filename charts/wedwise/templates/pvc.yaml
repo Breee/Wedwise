@@ -4,6 +4,11 @@ kind: PersistentVolumeClaim
 metadata:
   name: {{ include "wedwise.fullname" . }}
   labels: {{- include "wedwise.labels" . | nindent 4 }}
+  # The volume holds all guest data. Neither Helm nor Argo CD may delete it,
+  # also not when the release or the Argo CD app is removed.
+  annotations:
+    helm.sh/resource-policy: keep
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
 spec:
   accessModes: {{- toYaml .Values.persistence.accessModes | nindent 4 }}
   {{- with .Values.persistence.storageClass }}
