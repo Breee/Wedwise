@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	defaultBaseURL = "https://api.openrouteservice.org"
+	defaultBaseURL = "https://api.heigit.org/openrouteservice"
 	maxCacheSize   = 500
 )
 
