@@ -1,7 +1,7 @@
 # Build stages run on the build machine and cross-compile, so other
 # architectures need no emulation.
 # Stage 1: Build frontend
-FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS frontend
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS frontend
 WORKDIR /app/web
 COPY web/package*.json ./
 RUN npm ci
