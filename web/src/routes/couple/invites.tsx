@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 import { api, errorMessage } from '@/lib/api'
 import { inviteLinksQuery, publicContentQuery } from '@/lib/queries'
 import { codeUrl, formatLine, inviteMessage, listed, MAX_PERSONS, noteKind, parseLine, planList, type NoteKind } from '@/lib/invitation'
-import { formatDateTime, greeting, guestNames } from '@/lib/format'
+import { DIET_OPTIONS, formatDateTime, greeting, guestNames } from '@/lib/format'
 import type { InviteLink, InvitePerson } from '@/lib/types'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { Button } from '@/components/ui/button'
@@ -381,6 +381,24 @@ function NameDialog({ link, onClose, onSaved }: { link: InviteLink | null; onClo
                     <Trash2 className="size-4" />
                   </Button>
                 )}
+                <div className="flex w-full flex-wrap gap-x-3 gap-y-2">
+                  <div className="flex gap-2" role="group" aria-label={t('Ernährung')}>
+                    {DIET_OPTIONS.map((d) => (
+                      <Button key={d.value} type="button" variant={(person.diet || 'none') === d.value ? 'default' : 'outline'} size="sm" aria-pressed={(person.diet || 'none') === d.value} onClick={() => change(i, { diet: d.value as InvitePerson['diet'] })}>
+                        {d.label}
+                      </Button>
+                    ))}
+                  </div>
+                  <Input
+                    className="min-w-0 flex-1 basis-48"
+                    value={person.allergies ?? ''}
+                    onChange={(e) => change(i, { allergies: e.target.value })}
+                    maxLength={200}
+                    autoComplete="off"
+                    aria-label={t('Allergien & Unverträglichkeiten')}
+                    placeholder={t('Allergien & Unverträglichkeiten')}
+                  />
+                </div>
               </div>
             ))}
             {persons.length < MAX_PERSONS && (
@@ -467,7 +485,7 @@ function PasteDialog({ links, onClose, onSaved }: { links: InviteLink[]; onClose
                 autoFocus
                 aria-label={t('Liste')}
                 placeholder={'Anna, Ben\nJack (m)\nRon, Harry, Lily (Kind 4, vegan)'}
-                className="min-h-48 font-mono text-sm leading-6 lg:min-h-80"
+                className="min-h-48 font-mono text-sm leading-6 lg:min-h-80 [&_textarea]:!text-sm"
                 textareaClassName="outline-none"
               />
             </div>
