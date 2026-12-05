@@ -330,7 +330,7 @@ function NameDialog({ link, onClose, onSaved }: { link: InviteLink | null; onClo
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className="max-h-[90svh] overflow-y-auto">
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -400,7 +400,7 @@ function NameDialog({ link, onClose, onSaved }: { link: InviteLink | null; onClo
             </div>
           )}
           {named.length > 0 && <p className="text-sm text-muted-foreground">{greeting(names, salutation)}</p>}
-          <DialogFooter className="sticky -bottom-4 -mx-4 border-t bg-background p-4 sm:static sm:mx-0 sm:border-0 sm:p-0">
+          <DialogFooter className="sticky bottom-0 border-t bg-background pt-4 pb-1 sm:static sm:border-0 sm:p-0">
             <Button type="submit" disabled={save.isPending || (!link && named.length === 0)}>
               {t('Speichern')}
             </Button>
