@@ -107,3 +107,16 @@ export const auditLogQuery = queryOptions({
   queryKey: ['audit-log'],
   queryFn: () => api.get<{ entries: AuditEntry[] }>('/audit-log/?limit=200').then((r) => r.entries),
 })
+
+export interface CostItem {
+  id: number
+  title: string
+  category: string
+  amountCents: number
+  note: string
+}
+
+export const costsQuery = queryOptions({
+  queryKey: ['costs'],
+  queryFn: () => api.get<{ costs: CostItem[]; categories: string[] }>('/costs'),
+})

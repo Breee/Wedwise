@@ -13,6 +13,7 @@ const coupleLinks = [
   { to: '/couple/invites', label: 'Einladungslinks' },
   { to: '/couple/content', label: 'Inhalte' },
   { to: '/couple/broadcast', label: 'Nachricht' },
+  { to: '/couple/costs', label: 'Kosten' },
 ] as const
 
 const witnessLinks = [{ to: '/me', label: 'Dashboard' }] as const

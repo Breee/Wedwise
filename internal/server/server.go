@@ -24,6 +24,7 @@ import (
 	"github.com/Breee/Wedwise/internal/configuration"
 	"github.com/Breee/Wedwise/internal/content"
 	"github.com/Breee/Wedwise/internal/contributions"
+	"github.com/Breee/Wedwise/internal/costs"
 	"github.com/Breee/Wedwise/internal/httpx"
 	"github.com/Breee/Wedwise/internal/invites"
 	"github.com/Breee/Wedwise/internal/middleware"
@@ -61,6 +62,7 @@ type Server struct {
 func SealedColumns() []sealed.Columns {
 	columns := append([]sealed.Columns{}, rsvp.SealedColumns...)
 	columns = append(columns, contributions.SealedColumns...)
+	columns = append(columns, costs.SealedColumns...)
 	return append(columns, twofactor.SealedColumns...)
 }
 
@@ -191,6 +193,8 @@ func New(cfg configuration.Config, db *sql.DB) (*Server, error) {
 	})
 	inviteHandler := invites.NewHandler(inviteStore, authService)
 	contributionHandler := contributions.NewHandler(contributionStore, authService)
+	costStore := costs.NewStore(db, box)
+	costHandler := costs.NewHandler(costStore, authService)
 	themes, err := theme.Load(cfg.ThemePath)
 	if err != nil {
 		return nil, err
@@ -277,6 +281,7 @@ func New(cfg configuration.Config, db *sql.DB) (*Server, error) {
 			protected.Use(auditStore.Middleware)
 			protected.Mount("/audit-log", auditHandler.Routes())
 			protected.Mount("/contributions", contributionHandler.Routes())
+			protected.Mount("/costs", costHandler.Routes())
 			protected.Mount("/content", contentHandler.Routes())
 			protected.Mount("/users", userHandler.Routes())
 			protected.Mount("/account/2fa", twoFactorHandler.Routes())

@@ -12,6 +12,9 @@ const (
 
 	PermInviteManage = "invite.manage"
 
+	PermCostRead   = "cost.read"
+	PermCostManage = "cost.manage"
+
 	PermContributionRead   = "contribution.read"
 	PermContributionManage = "contribution.manage"
 
@@ -41,6 +44,8 @@ var rolePermissions = map[string]map[string]bool{
 		PermRSVPRead:     true,
 		PermRSVPManage:   true,
 		PermInviteManage: true,
+		PermCostRead:     true,
+		PermCostManage:   true,
 	},
 	RoleWitness: {
 		PermContributionRead:   true,
@@ -56,6 +61,8 @@ var rolePermissions = map[string]map[string]bool{
 		PermRSVPRead:     true,
 		PermRSVPManage:   true,
 		PermInviteManage: true,
+		PermCostRead:     true,
+		PermCostManage:   true,
 
 		PermContributionRead:   true,
 		PermContributionManage: true,
