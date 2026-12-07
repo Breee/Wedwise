@@ -58,6 +58,9 @@ third-party SaaS required.
 - 🎁 **Contributions** — guests can offer a programme item. Only witnesses and
   admins see these (Kanban board, schedule planning); the couple only sees
   attendance and food.
+- 💶 **Cost planner** — the couple and admins track costs by category
+  (13 standard ones) with a total and a bar per category. Witnesses and
+  guests do not see it.
 - 🔐 **Built-in auth** — sessions, roles, admin CLI. No identity provider.
 - 📦 **One artifact** — the frontend is embedded in the Go binary; state is a
   single SQLite file.
@@ -452,7 +455,10 @@ overview can count them. Backups are encrypted as a whole with the same key.
 - Sessions are HttpOnly cookies; in production they are Secure, SameSite=Strict
   and carry the `__Host-` prefix (SameSite=Lax otherwise). Only a hash of the
   session id is stored. Sessions end after `SESSION_MAX_AGE` or
-  `SESSION_IDLE_TIMEOUT` without activity.
+  `SESSION_IDLE_TIMEOUT` without activity. Guest accounts (created by
+  answering an invitation) stay signed in for one year without an idle
+  timeout; a PIN proof for an invite link lasts ten years and ends when the
+  PIN changes.
   State-changing requests are checked against the `Origin`/`Referer` header.
 - Passwords and invite PINs are stored as argon2id hashes.
 - Sensitive guest data and backups are encrypted with a dedicated key, see
