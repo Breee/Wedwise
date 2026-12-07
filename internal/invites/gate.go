@@ -13,7 +13,10 @@ import (
 // cookieName is the cookie proving that a guest entered the PIN of a link.
 const cookieName = "wedwise_rsvp_access"
 
-const cookieTTL = 90 * 24 * time.Hour
+// cookieTTL is effectively unlimited: a guest should not be asked for the PIN
+// again. Changing the PIN still ends every proof, because the proof is an HMAC
+// over the PIN hash.
+const cookieTTL = 10 * 365 * 24 * time.Hour
 
 // Gate issues and checks PIN proof cookies. The proof is an HMAC over the
 // link id and its PIN hash, so changing the PIN invalidates existing proofs.
