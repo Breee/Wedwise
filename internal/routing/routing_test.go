@@ -24,7 +24,7 @@ func upstream(t *testing.T, calls *int) *httptest.Server {
 			w.WriteHeader(http.StatusForbidden)
 			return
 		}
-		if r.URL.Path != "/v2/directions/foot-walking/geojson" {
+		if r.URL.Path != "/openrouteservice/v2/directions/foot-walking/geojson" {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
@@ -159,7 +159,7 @@ func TestWarmFillsTheCache(t *testing.T) {
 
 func TestPlaces(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/geocode/search" || r.Header.Get("Authorization") != "secret" ||
+		if r.URL.Path != "/pelias/v1/search" || r.Header.Get("Authorization") != "secret" ||
 			r.URL.Query().Get("text") != "Musikhochschule" || r.URL.Query().Get("focus.point.lon") != "7.87" {
 			w.WriteHeader(http.StatusBadRequest)
 			return
@@ -200,11 +200,11 @@ func TestPlaces(t *testing.T) {
 
 func TestNearby(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/geocode/reverse" {
+		if r.URL.Path == "/pelias/v1/reverse" {
 			_, _ = fmt.Fprint(w, `{"features":[{"properties":{"street":"Waldseestraße","housenumber":"84"}}]}`)
 			return
 		}
-		if r.URL.Path != "/pois" || r.Method != http.MethodPost || r.Header.Get("Authorization") != "secret" {
+		if r.URL.Path != "/openpoiservice/v0/pois" || r.Method != http.MethodPost || r.Header.Get("Authorization") != "secret" {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}

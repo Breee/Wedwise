@@ -61,7 +61,7 @@ func (h *Handler) Places(w http.ResponseWriter, r *http.Request) {
 		query.Set("boundary.circle.lat", fmt.Sprint(near[1]))
 		query.Set("boundary.circle.radius", fmt.Sprint(nearRadiusKm))
 	}
-	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, h.baseURL+"/geocode/search?"+query.Encode(), nil)
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, h.baseURL+"/pelias/v1/search?"+query.Encode(), nil)
 	if err != nil {
 		httpx.WriteError(w, http.StatusInternalServerError, httpx.CodeInternal, "Place search failed.")
 		return
@@ -220,7 +220,7 @@ func (h *Handler) pois(ctx context.Context, at [2]float64, group int) ([]poi, er
 		"limit":   500,
 		"sortby":  "distance",
 	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, h.baseURL+"/pois", bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, h.baseURL+"/openpoiservice/v0/pois", bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
 	}
@@ -378,7 +378,7 @@ func (h *Handler) street(ctx context.Context, lng, lat float64) string {
 		"size":      {"1"},
 		"layers":    {"address,street"},
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, h.baseURL+"/geocode/reverse?"+query.Encode(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, h.baseURL+"/pelias/v1/reverse?"+query.Encode(), nil)
 	if err != nil {
 		return ""
 	}

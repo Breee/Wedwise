@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	defaultBaseURL = "https://api.heigit.org/openrouteservice"
+	defaultBaseURL = "https://api.heigit.org"
 	maxCacheSize   = 500
 )
 
@@ -240,7 +240,7 @@ func (h *Handler) fetch(ctx context.Context, profile string, from, to [2]float64
 		return Route{}, err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		h.baseURL+"/v2/directions/"+profile+"/geojson", bytes.NewReader(body))
+		h.baseURL+"/openrouteservice/v2/directions/"+profile+"/geojson", bytes.NewReader(body))
 	if err != nil {
 		return Route{}, err
 	}
