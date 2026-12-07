@@ -258,7 +258,11 @@ func (s *Service) StartSession(w http.ResponseWriter, r *http.Request, userID in
 }
 
 func (s *Service) startSession(w http.ResponseWriter, r *http.Request, userID int64, signedIn time.Time) error {
-	session, err := s.sessions.create(r.Context(), userID, r.UserAgent(), signedIn)
+	identity, err := s.users.IdentityByID(r.Context(), userID)
+	if err != nil {
+		return err
+	}
+	session, err := s.sessions.create(r.Context(), userID, r.UserAgent(), signedIn, identity.Role == RoleGuest)
 	if err != nil {
 		return err
 	}

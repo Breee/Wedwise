@@ -23,6 +23,9 @@ const (
 const (
 	SessionDuration    = 24 * time.Hour
 	SessionIdleTimeout = 2 * time.Hour
+	// GuestSessionDuration is the lifetime of a guest session. Guest sessions
+	// have no idle timeout, so guests stay signed in without noticing.
+	GuestSessionDuration = 365 * 24 * time.Hour
 )
 
 // ErrSessionNotFound is returned when a session does not exist or has expired.
@@ -74,6 +77,8 @@ type Session struct {
 	ExpiresAt  time.Time `json:"expiresAt"`
 	CreatedAt  time.Time `json:"createdAt"`
 	LastSeenAt time.Time `json:"lastSeenAt"`
+	// NoIdle sessions only end at ExpiresAt.
+	NoIdle bool `json:"-"`
 }
 
 // touchInterval limits how often activity is written to the database.
@@ -112,12 +117,12 @@ func (s *SessionStore) SetTimeouts(maxAge, idle time.Duration) {
 
 // Create stores a new session for the given user.
 func (s *SessionStore) Create(ctx context.Context, userID int64, userAgent string) (Session, error) {
-	return s.create(ctx, userID, userAgent, time.Time{})
+	return s.create(ctx, userID, userAgent, time.Time{}, false)
 }
 
 // create stores a session that counts as signed in at signedIn, or now when
 // that is zero.
-func (s *SessionStore) create(ctx context.Context, userID int64, userAgent string, signedIn time.Time) (Session, error) {
+func (s *SessionStore) create(ctx context.Context, userID int64, userAgent string, signedIn time.Time, guest bool) (Session, error) {
 	id, err := randomToken(32)
 	if err != nil {
 		return Session{}, err
@@ -138,26 +143,33 @@ func (s *SessionStore) create(ctx context.Context, userID int64, userAgent strin
 		CreatedAt:  signedIn,
 		LastSeenAt: now,
 	}
+	if guest {
+		session.ExpiresAt = now.Add(GuestSessionDuration)
+		session.NoIdle = true
+	}
 	_, err = s.db.ExecContext(ctx,
-		"INSERT INTO sessions (id, user_id, user_agent, expires_at, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)",
-		session.Key, session.UserID, session.UserAgent, session.ExpiresAt, session.CreatedAt, session.LastSeenAt)
+		"INSERT INTO sessions (id, user_id, user_agent, expires_at, created_at, last_seen_at, no_idle) VALUES (?, ?, ?, ?, ?, ?, ?)",
+		session.Key, session.UserID, session.UserAgent, session.ExpiresAt, session.CreatedAt, session.LastSeenAt, session.NoIdle)
 	if err != nil {
 		return Session{}, fmt.Errorf("create session: %w", err)
 	}
 	return session, nil
 }
 
-const sessionColumns = "id, user_id, user_agent, expires_at, created_at, last_seen_at"
+const sessionColumns = "id, user_id, user_agent, expires_at, created_at, last_seen_at, no_idle"
 
 func scanSession(row interface{ Scan(...any) error }) (Session, error) {
 	var session Session
 	err := row.Scan(&session.Key, &session.UserID, &session.UserAgent,
-		&session.ExpiresAt, &session.CreatedAt, &session.LastSeenAt)
+		&session.ExpiresAt, &session.CreatedAt, &session.LastSeenAt, &session.NoIdle)
 	return session, err
 }
 
 func (s *SessionStore) expired(session Session, now time.Time) bool {
-	return now.After(session.ExpiresAt) || now.After(session.LastSeenAt.Add(s.idle))
+	if now.After(session.ExpiresAt) {
+		return true
+	}
+	return !session.NoIdle && now.After(session.LastSeenAt.Add(s.idle))
 }
 
 // Get returns the live session of a cookie value and records the activity.
@@ -243,7 +255,7 @@ func (s *SessionStore) DeleteByUser(ctx context.Context, userID int64) error {
 func (s *SessionStore) DeleteExpired(ctx context.Context) error {
 	now := s.now()
 	if _, err := s.db.ExecContext(ctx,
-		"DELETE FROM sessions WHERE expires_at < ? OR last_seen_at < ?", now, now.Add(-s.idle)); err != nil {
+		"DELETE FROM sessions WHERE expires_at < ? OR (no_idle = 0 AND last_seen_at < ?)", now, now.Add(-s.idle)); err != nil {
 		return fmt.Errorf("delete expired sessions: %w", err)
 	}
 	return nil
