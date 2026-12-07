@@ -75,13 +75,13 @@ type Link struct {
 	Active     bool   `json:"active"`
 	Responses  int    `json:"responses"`
 	// MaxResponses caps the responses the link accepts; 0 means unlimited.
-	MaxResponses int       `json:"maxResponses"`
+	MaxResponses int `json:"maxResponses"`
 	// UserIDs are the staff accounts this invitation belongs to.
 	UserIDs []int64 `json:"userIds"`
 	// SentAt is when the couple marked the invitation message as sent.
-	SentAt *time.Time `json:"sentAt"`
-	CreatedAt    time.Time `json:"createdAt"`
-	UpdatedAt    time.Time `json:"updatedAt"`
+	SentAt    *time.Time `json:"sentAt"`
+	CreatedAt time.Time  `json:"createdAt"`
+	UpdatedAt time.Time  `json:"updatedAt"`
 
 	pinHash string
 }
