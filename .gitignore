@@ -28,3 +28,5 @@ web/src/routeTree.gen.ts
 local/
 web/test-results/
 web/playwright-report/
+list.csv
+list.txt
